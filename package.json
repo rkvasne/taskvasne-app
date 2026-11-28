@@ -11,7 +11,7 @@
     },
     "homepage": "https://github.com/rkvasne/taskvasne#readme",
     "engines": {
-        "node": ">=20.0.0"
+        "node": ">=22.0.0"
     },
     "scripts": {
         "dev": "tauri dev",
