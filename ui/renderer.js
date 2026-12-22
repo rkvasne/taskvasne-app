@@ -685,14 +685,20 @@ function renderProcessGroups(groups) {
     }
     const totalPortsCount = tcpSet.size + udpSet.size;
 
+    const totalMemoryMb = cachedAllGroups.reduce((sum, g) => sum + (g.totalMemoryMb || 0), 0);
+    const totalRamText =
+        totalMemoryMb >= 1024 ? `${(totalMemoryMb / 1024).toFixed(1)} GB` : `${totalMemoryMb} MB`;
+
     if (tabPortsCount) {
         tabPortsCount.textContent = totalGroups;
     }
     if (statusBarSummary) {
-        statusBarSummary.textContent = window.i18n.t('monitoringSummary', {
+        const baseSummary = window.i18n.t('monitoringSummary', {
             apps: totalGroups,
             ports: totalPortsCount
         });
+        statusBarSummary.textContent =
+            totalMemoryMb > 0 ? `${baseSummary} • ${totalRamText}` : baseSummary;
     }
     if (statusTcpCount) statusTcpCount.textContent = `TCP: ${tcpSet.size}`;
     if (statusUdpCount) statusUdpCount.textContent = `UDP: ${udpSet.size}`;

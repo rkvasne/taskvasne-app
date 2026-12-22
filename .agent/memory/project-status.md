@@ -1,4 +1,4 @@
-﻿# 📊 Status do Projeto - Taskvasne
+# 📊 Status do Projeto - Taskvasne
 
 > **Última Atualização:** 22/12/2026  
 > **Fase Atual:** Estável / Produção (v0.3.2)
