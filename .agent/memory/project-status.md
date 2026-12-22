@@ -1,20 +1,26 @@
 ﻿# 📊 Status do Projeto - Taskvasne
 
 > **Última Atualização:** 22/12/2026  
-> **Fase Atual:** Estável / Produção (v0.3.0)
+> **Fase Atual:** Estável / Produção (v0.3.1)
 
 ---
 
 ## 🏗️ Arquitetura Atual
 
 - **Frontend:** HTML5, CSS3 vanilla (design Windows 11 Fluent 2), Vanilla JavaScript ([renderer.js](file:///d:/Taskvasne/taskvasne-app/ui/renderer.js), [process-utils.js](file:///d:/Taskvasne/taskvasne-app/ui/process-utils.js), [qrcode.js](file:///d:/Taskvasne/taskvasne-app/ui/qrcode.js), [i18n.js](file:///d:/Taskvasne/taskvasne-app/ui/i18n.js))
-- **Backend:** Rust + Tauri v2 ([src-tauri/src/lib.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/lib.rs), [main.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/main.rs)), Win32 FFI (`Rstrtmgr.dll`, `version.dll`, `shell32.dll`, `WM_CLOSE` graceful shutdown, menu de contexto Explorer `HKCU`)
+- **Backend:** Rust + Tauri v2 modularizado ([lib.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/lib.rs), [models.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/models.rs), [classifier.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/classifier.rs), [processes.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/processes.rs), [unlocker.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/unlocker.rs), `win32/`)
 - **Testes:** Jest ([tests/i18n.test.js](file:///d:/Taskvasne/taskvasne-app/tests/i18n.test.js), [tests/qrcode.test.js](file:///d:/Taskvasne/taskvasne-app/tests/qrcode.test.js), [tests/process-utils.test.js](file:///d:/Taskvasne/taskvasne-app/tests/process-utils.test.js)), Cargo tests ([src-tauri/src/lib.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/lib.rs))
 - **Documentação & Landing:** [docs/](file:///d:/Taskvasne/taskvasne-app/docs/) (servido via Vercel)
 
 ---
 
 ## 📝 Histórico de Sessões
+
+### 2026-12-22 — Release v0.3.1: Modularização do Backend Rust (Prompt 05) e Higiene de BOM
+
+- **Versão v0.3.1:** Bump patch com `cargo test` 16/16, `cargo clippy` 0 warnings, `npm test` 29/29, `npm run lint` 0 erros, `audit:quality` 0 erros e `verify:full` 100% conforme.
+- **Modularização (`src-tauri/src/`):** `lib.rs` reduzido de 2.697 para 476 linhas com separação em `models.rs`, `classifier.rs`, `processes.rs`, `unlocker.rs` e `win32/`.
+- **Aprendizado da release (fato):** o `audit:quality` após o commit da `v0.3.0` revelou que edições manuais de Markdown sem restauração explícita de BOM deixam `AGENTS.md`/`README.md`/`CHANGELOG.md` sem BOM; rodar `validator-encoding.js --profile full --fix <arquivos>` antes do commit elimina a regressão.
 
 ### 2026-12-22 — Release v0.3.0: Gerenciador Unificado de Processos/Portas (Onda 1 + Onda 2), Sync Hub v0.14.3 e Atalho 136
 
@@ -106,5 +112,5 @@
 
 ---
 
-_Última atualização: 22/12/2026 • v0.3.0_
+_Última atualização: 22/12/2026 • v0.3.1_
 _Editado via: Antigravity | Modelo: Gemini Neon (Medium) | OS: Windows 11_

@@ -13,6 +13,17 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-22
+
+### Changed
+
+- **Modularização do Backend Rust (Prompt 05):** [src-tauri/src/lib.rs](src-tauri/src/lib.rs) reduzido de 2.697 para 476 linhas (incluindo testes) ao fatiar por domínio (`models.rs`, `classifier.rs`, `processes.rs`, `unlocker.rs`) e isolar o FFI Win32 em `src-tauri/src/win32/` (`privilege.rs`, `process.rs`, `icon.rs`, `version.rs`, `restart_manager.rs`), sem alterar contratos IPC.
+- **Documentação:** árvore de arquivos em `README.md` atualizada para refletir a nova estrutura modular do backend Rust.
+
+### Fixed
+
+- **Encoding UTF-8 BOM:** BOM restaurado em `AGENTS.md`, `CHANGELOG.md`, `docs/README.md` e `README.md`, zerando os alertas de `audit:quality` e `doctor:satellite`.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

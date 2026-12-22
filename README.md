@@ -7,7 +7,7 @@
 **O gerenciador unificado de processos, portas e pastas presas para Windows 11.**  
 _Controle rápido sobre apps abertos, servidores locais (Node.js, Docker, etc.) e pastas bloqueadas com design moderno._
 
-[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg?style=for-the-badge)](https://github.com/rkvasne/taskvasne/releases)
+[![Version](https://img.shields.io/badge/version-0.3.1-blue.svg?style=for-the-badge)](https://github.com/rkvasne/taskvasne/releases)
 [![Rust](https://img.shields.io/badge/rust-1.77%2B-red.svg?style=for-the-badge)](https://www.rust-lang.org/)
 [![Tauri](https://img.shields.io/badge/tauri-v2-yellow.svg?style=for-the-badge)](https://tauri.app/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg?style=for-the-badge)](https://choosealicense.com/licenses/mit/)
@@ -212,7 +212,12 @@ taskvasne/
 │   ├── tauri.conf.json      # Configuração da janela, tray e empacotamento
 │   └── src/
 │       ├── main.rs          # Entrypoint Windows sem console
-│       └── lib.rs           # Motor de processos/portas, Win32 FFI, Unlocker, IPC e Tray
+│       ├── lib.rs           # Tauri setup, tray, delta watcher, IPC e testes
+│       ├── models.rs        # Structs IPC (ProcessInfo, PortInfo, LockedProcessInfo)
+│       ├── classifier.rs    # Classificação, nomes amigáveis e detecção de órfãos
+│       ├── processes.rs     # Listagem de processos/portas e encerramento graceful/force
+│       ├── unlocker.rs      # Desbloqueador de pastas e menu de contexto Explorer
+│       └── win32/           # FFI isolado (privilege, process, icon, version, restart_manager)
 ├── ui/                      # Frontend do App Desktop (HTML/CSS/JS)
 │   ├── index.html           # Layout flyout, filtros, menu de contexto e modais
 │   ├── styles.css           # Estilos Fluent Windows 11
