@@ -1,7 +1,7 @@
 ﻿# 📊 Status do Projeto - Taskvasne
 
 > **Última Atualização:** 22/12/2026  
-> **Fase Atual:** Estável / Produção (v0.3.3)
+> **Fase Atual:** Estável / Produção (v0.3.4)
 
 ---
 
@@ -15,6 +15,12 @@
 ---
 
 ## 📝 Histórico de Sessões
+
+### 2026-12-22 — Release v0.3.4: Seletor PT/EN, Atalhos no Sobre, CPU Real Compartilhada, Refresh da Bandeja e IP Offline LAN
+
+- **Versão v0.3.4:** Bump patch com `npm test` 29/29, `eslint` 0 erros, `cargo test` 18/18, `cargo clippy` 0 warnings, `audit:quality` e `verify:full` 100% conformes.
+- **Melhorias #4 e #5 + Atalho 136:** adicionados seletor PT/EN e legenda de atalhos no modal Sobre, `SHARED_SYS` (`OnceLock<Mutex<System>>`) aquecido no startup para CPU % real, refresh instantâneo ao reabrir pela bandeja (`window-shown`) e fallback RFC1918 (sem link-local) para IP local offline no QR Code.
+- **Aprendizado da release (fato):** a revisão independente (Atalho 136) identificou um race de timing entre `window-shown` e `document.hidden` no throttle do refresh da bandeja e um refresh duplicado dentro de `SHARED_SYS.get_or_init`, ambos corrigidos antes do commit.
 
 ### 2026-12-22 — Release v0.3.3: Landing Mobile, Alinhamento de Docs, Teclado na Lista e Drag & Drop no Unlocker
 
@@ -125,5 +131,5 @@
 
 ---
 
-_Última atualização: 22/12/2026 • v0.3.3_
+_Última atualização: 22/12/2026 • v0.3.4_
 _Editado via: Antigravity | Modelo: Gemini Neon (Medium) | OS: Windows 11_

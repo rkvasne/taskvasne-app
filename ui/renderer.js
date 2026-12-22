@@ -77,6 +77,7 @@ let currentLockedProcesses = [];
 let explorerMenuRegistered = false;
 let isLoadingProcesses = false;
 let portsChangedTimer = null;
+let lastFocusRefreshAt = 0;
 
 // Accessible Modal State
 let activeModal = null;
@@ -1560,6 +1561,28 @@ if (quitBtn) {
     });
 }
 
+function syncLanguageButtons() {
+    if (!window.i18n) return;
+    const current = window.i18n.getLanguage();
+    document.querySelectorAll('#lang-switcher .lang-btn').forEach(btn => {
+        const isActive = btn.dataset.lang === current;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+    });
+}
+
+document.querySelectorAll('#lang-switcher .lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const lang = btn.dataset.lang;
+        if (!lang || !window.i18n || lang === window.i18n.getLanguage()) return;
+        window.i18n.setLanguage(lang);
+        showToast(
+            lang === 'en' ? 'Language set to English' : 'Idioma alterado para Português',
+            'info'
+        );
+    });
+});
+
 function applyTranslations() {
     if (!window.i18n) return;
     document.documentElement.lang = window.i18n.getLanguage();
@@ -1567,7 +1590,25 @@ function applyTranslations() {
         const key = el.dataset.i18n;
         if (key) el.textContent = window.i18n.t(key);
     });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const key = el.dataset.i18nPlaceholder;
+        if (key) el.placeholder = window.i18n.t(key);
+    });
+    syncLanguageButtons();
 }
+
+function triggerTrayFocusRefresh(forceVisible = false) {
+    if ((!forceVisible && document.hidden) || activeTab !== 'ports-view') return;
+    const now = Date.now();
+    if (now - lastFocusRefreshAt < 1200) return;
+    lastFocusRefreshAt = now;
+    loadProcesses();
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) triggerTrayFocusRefresh();
+});
+window.addEventListener('focus', () => triggerTrayFocusRefresh());
 
 window.addEventListener('languageChanged', () => {
     applyTranslations();
@@ -1988,6 +2029,9 @@ if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.listen)
         if (document.hidden || activeTab !== 'ports-view') return;
         clearTimeout(portsChangedTimer);
         portsChangedTimer = setTimeout(() => loadProcesses(), 250);
+    });
+    window.__TAURI__.event.listen('window-shown', () => {
+        triggerTrayFocusRefresh(true);
     });
     window.__TAURI__.event.listen('open-unlocker', event => {
         if (typeof event.payload === 'string' && event.payload.trim()) {

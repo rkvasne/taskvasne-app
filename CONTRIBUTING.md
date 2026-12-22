@@ -53,7 +53,7 @@ Antes de criar uma issue:
 3. Observe o erro exibido no toast
 
 **Comportamento esperado:** Mensagem de erro clara ao usuário
-**Sistema:** Windows 11 Pro | Rust 1.77+ | Node.js 22+ | Taskvasne 0.3.3
+**Sistema:** Windows 11 Pro | Rust 1.77+ | Node.js 22+ | Taskvasne 0.3.4
 ```
 
 ---

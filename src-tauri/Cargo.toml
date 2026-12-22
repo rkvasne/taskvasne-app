@@ -1,6 +1,6 @@
 [package]
 name = "taskvasne"
-version = "0.3.3"
+version = "0.3.4"
 description = "A Windows 11 styled port manager for developers"
 authors = ["Raphael Kvasne <raphael@kvasne.com>"]
 edition = "2021"

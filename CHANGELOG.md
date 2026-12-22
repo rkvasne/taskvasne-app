@@ -13,6 +13,22 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] - 2026-12-22
+
+### Added
+
+- **Seletor de Idioma PT/EN e Legenda de Atalhos no Sobre (`#about-modal`):** alternância imediata entre Português e English com persistência em `localStorage`, atualização dinâmica dos textos (`data-i18n` / `data-i18n-placeholder`) e quadro compacto de atalhos (`Ctrl+F`, `↑/↓`, `→/←`, `Delete`, `Ctrl+1/2`, `F5`).
+- **Refresh Instantâneo ao Reabrir pela Bandeja:** evento `window-shown` no backend combinado com `visibilitychange`/`focus` no frontend (throttle de 1.2s) atualiza a lista assim que a janela reaparece.
+
+### Changed
+
+- **CPU % Real com `System` Compartilhado (`src-tauri/src/processes.rs`):** substituído o `System::new()` recriado a cada chamada por `SHARED_SYS: OnceLock<Mutex<System>>` aquecido no `setup()` do Tauri (`warm_up_system()`), eliminando leituras zeradas de CPU e evitando refresh duplicado na inicialização.
+- **Detecção de IP Local Offline em LAN (`get_local_ip`):** fallback para alvos RFC1918 (`192.168.1.1`, `10.0.0.1`, `172.16.0.1`, `10.255.255.255`) descartando loopback, unspecified e link-local (`169.254.x.x`), permitindo gerar QR Codes em Wi-Fi/LAN sem acesso à internet.
+
+### Fixed
+
+- **Atalho 136 (revisão independente):** corrigida a ordem do throttle em `triggerTrayFocusRefresh` para não bloquear o refresh caso `window-shown` chegue antes de `document.hidden` virar `false`; adicionado `data-i18n-placeholder` no input do Unlocker e guarda contra clique redundante no idioma já ativo.
+
 ## [0.3.3] - 2026-12-22
 
 ### Added

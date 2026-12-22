@@ -36,5 +36,5 @@ O Taskvasne é um utilitário local. Ainda assim, são considerados problemas re
 
 ## 3) Versões suportadas
 
-- A versão suportada é a mais recente publicada em Releases (v0.3.3 no momento).
+- A versão suportada é a mais recente publicada em Releases (v0.3.4 no momento).
 - Consulte o histórico em [CHANGELOG.md](CHANGELOG.md).

@@ -1,6 +1,6 @@
 {
     "name": "taskvasne",
-    "version": "0.3.3",
+    "version": "0.3.4",
     "description": "A Windows 11 process, port & folder unlocker tray manager",
     "repository": {
         "type": "git",

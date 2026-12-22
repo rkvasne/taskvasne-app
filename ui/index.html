@@ -245,7 +245,7 @@
                         data-category="all"
                         aria-pressed="true"
                     >
-                        <span>Todos</span>
+                        <span data-i18n="catAll">Todos</span>
                         <span class="pill-count" id="count-all">0</span>
                     </button>
                     <button
@@ -270,7 +270,7 @@
                             <rect x="14" y="14" width="7" height="7" rx="1"></rect>
                             <rect x="3" y="14" width="7" height="7" rx="1"></rect>
                         </svg>
-                        <span>Apps</span>
+                        <span data-i18n="catApps">Apps</span>
                         <span class="pill-count" id="count-app">0</span>
                     </button>
                     <button
@@ -293,7 +293,7 @@
                             <polyline points="16 18 22 12 16 6"></polyline>
                             <polyline points="8 6 2 12 8 18"></polyline>
                         </svg>
-                        <span>Dev</span>
+                        <span data-i18n="catDev">Dev</span>
                         <span class="pill-count" id="count-dev">0</span>
                     </button>
                     <button
@@ -317,7 +317,7 @@
                             <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
                             <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
                         </svg>
-                        <span>Bancos</span>
+                        <span data-i18n="catDatabases">Bancos</span>
                         <span class="pill-count" id="count-database">0</span>
                     </button>
                     <button
@@ -339,7 +339,7 @@
                         >
                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                         </svg>
-                        <span>Sistema</span>
+                        <span data-i18n="catSystem">Sistema</span>
                         <span class="pill-count" id="count-system">0</span>
                     </button>
                 </div>
@@ -366,6 +366,7 @@
                             id="search-input"
                             class="search-input"
                             placeholder="Buscar app, :porta, pid: ou path:... (Ctrl+F)"
+                            data-i18n-placeholder="searchPlaceholder"
                             aria-label="Buscar processos ou portas"
                             autocomplete="off"
                             spellcheck="false"
@@ -484,7 +485,8 @@
                         aria-sort="none"
                         title="Ordenar por processo"
                     >
-                        <span>Processo</span><span class="sort-arrow" aria-hidden="true"></span>
+                        <span data-i18n="colProcess">Processo</span
+                        ><span class="sort-arrow" aria-hidden="true"></span>
                     </button>
                     <button
                         type="button"
@@ -493,7 +495,8 @@
                         aria-sort="none"
                         title="Ordenar por porta"
                     >
-                        <span>Porta</span><span class="sort-arrow" aria-hidden="true"></span>
+                        <span data-i18n="colPort">Porta</span
+                        ><span class="sort-arrow" aria-hidden="true"></span>
                     </button>
                     <button
                         type="button"
@@ -502,7 +505,8 @@
                         aria-sort="none"
                         title="Ordenar por consumo"
                     >
-                        <span>Consumo</span><span class="sort-arrow" aria-hidden="true"></span>
+                        <span data-i18n="colMemory">Consumo</span
+                        ><span class="sort-arrow" aria-hidden="true"></span>
                     </button>
                     <button
                         type="button"
@@ -511,7 +515,8 @@
                         aria-sort="none"
                         title="Ordenar por tipo"
                     >
-                        <span>Tipo</span><span class="sort-arrow" aria-hidden="true"></span>
+                        <span data-i18n="colCategory">Tipo</span
+                        ><span class="sort-arrow" aria-hidden="true"></span>
                     </button>
                     <span class="th-col th-actions" aria-hidden="true"></span>
                 </div>
@@ -575,6 +580,7 @@
                                 id="unlocker-path-input"
                                 class="search-input"
                                 placeholder="Cole o caminho da pasta presa (ex: D:\projetos\meu-app)..."
+                                data-i18n-placeholder="unlockerPlaceholder"
                                 aria-label="Caminho da pasta ou arquivo bloqueado"
                                 autocomplete="off"
                                 spellcheck="false"
@@ -739,11 +745,60 @@
                 <div class="about-header">
                     <img src="icon.png" class="about-icon" alt="Taskvasne" />
                     <h2 class="about-title" id="about-modal-title">Taskvasne</h2>
-                    <span class="about-version">v0.3.3</span>
+                    <span class="about-version">v0.3.4</span>
                 </div>
-                <p class="about-desc" id="about-desc">
+                <p class="about-desc" id="about-desc" data-i18n="aboutDescription">
                     Gerenciador leve de processos, portas e pastas presas para Windows 11.
                 </p>
+
+                <div class="about-lang-row">
+                    <span class="about-section-label" data-i18n="language">Idioma</span>
+                    <div
+                        class="lang-segmented"
+                        id="lang-switcher"
+                        role="group"
+                        aria-label="Selecionar idioma"
+                    >
+                        <button
+                            type="button"
+                            class="lang-btn"
+                            data-lang="pt-BR"
+                            aria-pressed="true"
+                        >
+                            Português
+                        </button>
+                        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">
+                            English
+                        </button>
+                    </div>
+                </div>
+
+                <div class="about-shortcuts">
+                    <div class="about-section-label" data-i18n="shortcutsTitle">
+                        Atalhos de teclado
+                    </div>
+                    <div class="shortcuts-grid">
+                        <div class="shortcut-row">
+                            <kbd>Ctrl+F</kbd><span data-i18n="shortcutSearch">Buscar</span>
+                        </div>
+                        <div class="shortcut-row">
+                            <kbd>↑ / ↓</kbd><span data-i18n="shortcutNavigate">Navegar lista</span>
+                        </div>
+                        <div class="shortcut-row">
+                            <kbd>→ / ←</kbd
+                            ><span data-i18n="shortcutExpand">Expandir / recolher</span>
+                        </div>
+                        <div class="shortcut-row">
+                            <kbd>Delete</kbd><span data-i18n="shortcutKill">Encerrar item</span>
+                        </div>
+                        <div class="shortcut-row">
+                            <kbd>Ctrl+1/2</kbd><span data-i18n="shortcutTabs">Alternar abas</span>
+                        </div>
+                        <div class="shortcut-row">
+                            <kbd>F5</kbd><span data-i18n="shortcutRefresh">Atualizar</span>
+                        </div>
+                    </div>
+                </div>
                 <div class="about-links">
                     <button type="button" class="link-btn" data-url="https://kvasne.com">
                         Website

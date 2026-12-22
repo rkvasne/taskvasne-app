@@ -7,7 +7,7 @@
 **O gerenciador unificado de processos, portas e pastas presas para Windows 11.**  
 _Controle rápido sobre apps abertos, servidores locais (Node.js, Docker, etc.) e pastas bloqueadas com design moderno._
 
-[![Version](https://img.shields.io/badge/version-0.3.3-blue.svg?style=for-the-badge)](https://github.com/rkvasne/taskvasne/releases)
+[![Version](https://img.shields.io/badge/version-0.3.4-blue.svg?style=for-the-badge)](https://github.com/rkvasne/taskvasne/releases)
 [![Rust](https://img.shields.io/badge/rust-1.77%2B-red.svg?style=for-the-badge)](https://www.rust-lang.org/)
 [![Tauri](https://img.shields.io/badge/tauri-v2-yellow.svg?style=for-the-badge)](https://tauri.app/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg?style=for-the-badge)](https://choosealicense.com/licenses/mit/)
@@ -106,8 +106,8 @@ Acesse [taskvasne.vercel.app](https://taskvasne.vercel.app) para baixar o instal
 
 Acesse [GitHub Releases](https://github.com/rkvasne/taskvasne/releases/latest) e baixe o formato desejado:
 
-- `Taskvasne_0.3.3_x64-setup.exe` (Instalador NSIS, ~2.0 MB)
-- `Taskvasne_0.3.3_x64_en-US.msi` (Instalador MSI, ~3.1 MB)
+- `Taskvasne_0.3.4_x64-setup.exe` (Instalador NSIS, ~2.0 MB)
+- `Taskvasne_0.3.4_x64_en-US.msi` (Instalador MSI, ~3.1 MB)
 - `taskvasne.exe` (Binário standalone portátil, ~9.0 MB)
 
 **Instalação:**
@@ -151,8 +151,8 @@ O projeto utiliza o motor nativo do **Tauri v2** acoplado ao compilador **Rust**
 2. **Resultado:**
    Os artefatos finais são gerados em `src-tauri/target/release/`:
     - `taskvasne.exe`: Executável nativo standalone (~9.0 MB).
-    - `bundle/nsis/Taskvasne_0.3.3_x64-setup.exe`: Instalador moderno NSIS (~2.0 MB).
-    - `bundle/msi/Taskvasne_0.3.3_x64_en-US.msi`: Instalador MSI para ambientes corporativos (~3.1 MB).
+    - `bundle/nsis/Taskvasne_0.3.4_x64-setup.exe`: Instalador moderno NSIS (~2.0 MB).
+    - `bundle/msi/Taskvasne_0.3.4_x64_en-US.msi`: Instalador MSI para ambientes corporativos (~3.1 MB).
 
 #### Vantagens da Arquitetura Rust + Tauri v2 vs Electron:
 

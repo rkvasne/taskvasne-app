@@ -124,6 +124,7 @@ fn show_window(window: &WebviewWindow) {
     let _ = window.set_always_on_top(true);
     let _ = window.show();
     let _ = window.set_focus();
+    let _ = window.emit("window-shown", ());
 
     // Remove always_on_top após breve período para manter comportamento suave
     let win_clone = window.clone();
@@ -163,6 +164,9 @@ pub fn run() {
             }
         }))
         .setup(move |app| {
+            // Aquece a instância compartilhada do sysinfo para leitura real de CPU
+            processes::warm_up_system();
+
             // Dispara notificação de inicialização para avisar que o app está ativo na bandeja
             notify_startup();
 
@@ -470,6 +474,19 @@ mod tests {
             resolve_display_name("node.exe", None, Some("taskvasne-app"), "dev"),
             "taskvasne-app"
         );
+    }
+
+    #[test]
+    fn test_detect_local_ip_from_targets_empty_returns_none() {
+        assert_eq!(detect_local_ip_from_targets(&[]), None);
+    }
+
+    #[test]
+    fn test_shared_system_warm_up_and_get_processes() {
+        warm_up_system();
+        let procs = get_processes();
+        assert!(procs.is_ok());
+        assert!(!procs.unwrap().is_empty());
     }
 }
 

@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::Command;
+use std::sync::{Mutex, OnceLock};
 use netstat2::*;
 use sysinfo::{Pid, System};
 
@@ -12,17 +13,36 @@ use crate::classifier::{
 };
 use crate::models::{KillResult, PortBinding, PortInfo, ProcessInfo, ReleaseResult};
 
-#[tauri::command]
-pub fn get_processes() -> Result<Vec<ProcessInfo>, String> {
-    #[cfg(target_os = "windows")]
-    crate::win32::privilege::enable_debug_privilege();
+static SHARED_SYS: OnceLock<Mutex<System>> = OnceLock::new();
 
-    let mut sys = System::new();
+pub fn with_refreshed_system<F, R>(f: F) -> R
+where
+    F: FnOnce(&System, f32) -> R,
+{
+    let mutex = SHARED_SYS.get_or_init(|| {
+        let mut sys = System::new();
+        sys.refresh_cpu_list(sysinfo::CpuRefreshKind::nothing());
+        Mutex::new(sys)
+    });
+
+    let mut sys = mutex.lock().unwrap_or_else(|e| e.into_inner());
     sys.refresh_processes_specifics(
         sysinfo::ProcessesToUpdate::All,
         true,
         sysinfo::ProcessRefreshKind::everything(),
     );
+    let cpu_count = sys.cpus().len().max(1) as f32;
+    f(&sys, cpu_count)
+}
+
+pub fn warm_up_system() {
+    with_refreshed_system(|_, _| {});
+}
+
+#[tauri::command]
+pub fn get_processes() -> Result<Vec<ProcessInfo>, String> {
+    #[cfg(target_os = "windows")]
+    crate::win32::privilege::enable_debug_privilege();
 
     let af_flags = AddressFamilyFlags::IPV4 | AddressFamilyFlags::IPV6;
     let proto_flags = ProtocolFlags::TCP | ProtocolFlags::UDP;
@@ -63,69 +83,73 @@ pub fn get_processes() -> Result<Vec<ProcessInfo>, String> {
         bindings.sort_by_key(|b| b.local_port);
     }
 
-    let mut results = Vec::new();
-    for (pid_obj, proc) in sys.processes() {
-        let pid = pid_obj.as_u32();
-        if pid == 0 {
-            continue;
+    let mut results = with_refreshed_system(|sys, cpu_count| {
+        let mut list = Vec::new();
+        for (pid_obj, proc) in sys.processes() {
+            let pid = pid_obj.as_u32();
+            if pid == 0 {
+                continue;
+            }
+
+            let raw_name = proc.name().to_string_lossy().to_string();
+            if raw_name.eq_ignore_ascii_case("System Idle Process") {
+                continue;
+            }
+
+            let (project_name, details, command_line, category) =
+                extract_process_details(proc, &raw_name);
+            let cwd = proc.cwd().map(|p| sanitize_path(&p.to_string_lossy()));
+            let exe_path = proc.exe().map(|e| sanitize_path(&e.to_string_lossy()));
+            let display_name = resolve_display_name(
+                &raw_name,
+                exe_path.as_deref(),
+                project_name.as_deref(),
+                &category,
+            );
+
+            let memory_mb = proc.memory() / (1024 * 1024);
+            let cpu_usage = proc.cpu_usage() / cpu_count;
+            let du = proc.disk_usage();
+            let disk_read_kb = du.read_bytes / 1024;
+            let disk_written_kb = du.written_bytes / 1024;
+            let is_orphan = is_process_orphan(proc, sys, &category);
+
+            let ports = ports_by_pid.remove(&pid).unwrap_or_default();
+            let has_port = !ports.is_empty();
+            let local_port = ports.first().map(|p| p.local_port);
+            let protocol = ports.first().map(|p| p.protocol.clone());
+
+            #[cfg(target_os = "windows")]
+            let icon_base64 = exe_path
+                .as_deref()
+                .and_then(crate::win32::icon::get_exe_icon_base64);
+            #[cfg(not(target_os = "windows"))]
+            let icon_base64 = None;
+
+            list.push(ProcessInfo {
+                pid,
+                process_name: raw_name,
+                display_name,
+                project_name,
+                details,
+                command_line,
+                category,
+                cwd,
+                exe_path,
+                memory_mb,
+                cpu_usage,
+                is_orphan,
+                disk_read_kb,
+                disk_written_kb,
+                icon_base64,
+                ports,
+                has_port,
+                local_port,
+                protocol,
+            });
         }
-
-        let raw_name = proc.name().to_string_lossy().to_string();
-        if raw_name.eq_ignore_ascii_case("System Idle Process") {
-            continue;
-        }
-
-        let (project_name, details, command_line, category) = extract_process_details(proc, &raw_name);
-        let cwd = proc.cwd().map(|p| sanitize_path(&p.to_string_lossy()));
-        let exe_path = proc.exe().map(|e| sanitize_path(&e.to_string_lossy()));
-        let display_name = resolve_display_name(
-            &raw_name,
-            exe_path.as_deref(),
-            project_name.as_deref(),
-            &category,
-        );
-
-        let memory_mb = proc.memory() / (1024 * 1024);
-        let cpu_usage = proc.cpu_usage();
-        let du = proc.disk_usage();
-        let disk_read_kb = du.read_bytes / 1024;
-        let disk_written_kb = du.written_bytes / 1024;
-        let is_orphan = is_process_orphan(proc, &sys, &category);
-
-        let ports = ports_by_pid.remove(&pid).unwrap_or_default();
-        let has_port = !ports.is_empty();
-        let local_port = ports.first().map(|p| p.local_port);
-        let protocol = ports.first().map(|p| p.protocol.clone());
-
-        #[cfg(target_os = "windows")]
-        let icon_base64 = exe_path
-            .as_deref()
-            .and_then(crate::win32::icon::get_exe_icon_base64);
-        #[cfg(not(target_os = "windows"))]
-        let icon_base64 = None;
-
-        results.push(ProcessInfo {
-            pid,
-            process_name: raw_name,
-            display_name,
-            project_name,
-            details,
-            command_line,
-            category,
-            cwd,
-            exe_path,
-            memory_mb,
-            cpu_usage,
-            is_orphan,
-            disk_read_kb,
-            disk_written_kb,
-            icon_base64,
-            ports,
-            has_port,
-            local_port,
-            protocol,
-        });
-    }
+        list
+    });
 
     results.sort_by(|a, b| {
         b.has_port
@@ -644,11 +668,35 @@ pub fn kill_all_orphans() -> KillResult {
     }
 }
 
+pub fn detect_local_ip_from_targets(targets: &[&str]) -> Option<String> {
+    use std::net::{IpAddr, UdpSocket};
+    for target in targets {
+        if let Ok(socket) = UdpSocket::bind("0.0.0.0:0") {
+            if socket.connect(target).is_ok() {
+                if let Ok(local_addr) = socket.local_addr() {
+                    let ip = local_addr.ip();
+                    if let IpAddr::V4(v4) = ip {
+                        if !v4.is_loopback() && !v4.is_unspecified() && !v4.is_link_local() {
+                            return Some(v4.to_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
 #[tauri::command]
 pub fn get_local_ip() -> Result<String, String> {
-    use std::net::UdpSocket;
-    let socket = UdpSocket::bind("0.0.0.0:0").map_err(|e| e.to_string())?;
-    socket.connect("8.8.8.8:80").map_err(|e| e.to_string())?;
-    let local_addr = socket.local_addr().map_err(|e| e.to_string())?;
-    Ok(local_addr.ip().to_string())
+    // Tenta rota padrão e fallback RFC1918 para funcionar mesmo em LAN/Wi-Fi sem internet
+    const PROBE_TARGETS: &[&str] = &[
+        "8.8.8.8:80",
+        "192.168.1.1:80",
+        "10.0.0.1:80",
+        "172.16.0.1:80",
+        "10.255.255.255:80",
+    ];
+    detect_local_ip_from_targets(PROBE_TARGETS)
+        .ok_or_else(|| "Não foi possível detectar um IP IPv4 na rede local".to_string())
 }

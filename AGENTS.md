@@ -659,5 +659,5 @@ _Configurado via Agents Hub (v0.14.3)_
 
 ---
 
-_Última atualização: 22/12/2026 • v0.3.3_
+_Última atualização: 22/12/2026 • v0.3.4_
 _Editado via: Antigravity | Modelo: Gemini Neon (Medium) | OS: Windows 11_
