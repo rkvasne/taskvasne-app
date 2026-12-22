@@ -13,6 +13,21 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.3] - 2026-12-22
+
+### Added
+
+- **Navegação Completa por Teclado (`#port-list`):** `↓` saindo da busca entra na lista, `↑`/`↓` navegam linhas, `→`/`←` expandem/recolhem grupos (ou voltam do filho ao pai) e `Delete` aciona o encerramento da linha.
+- **Drag & Drop Nativo de Pastas no Unlocker:** listeners nativos Tauri v2 (`tauri://drag-enter`, `tauri://drag-leave`, `tauri://drag-drop`) com destaque visual `.drop-active` — soltar qualquer pasta abre `Desbloquear Pasta` e inicia a inspeção automaticamente.
+
+### Changed
+
+- **Alinhamento Documental (`README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/index.html`):** atualizados nomes de instaladores, dimensões `640×640`, pré-requisito Node `22+`, âncora `#security` e comportamento real de clique na porta (copiar) vs processo (abrir).
+
+### Fixed
+
+- **Landing Page Mobile (`docs/styles.css`):** corrigido header mobile (`≤768px` com menu hambúrguer em coluna), tabela da demo em `≤480px`, `flex-wrap` em `.demo-tray-container`/`.donate-qr-flex`, padding de cards e `overflow-x: auto` no bloco de terminal.
+
 ## [0.3.2] - 2026-12-22
 
 ### Changed

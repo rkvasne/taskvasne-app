@@ -17,8 +17,7 @@ Se você encontrar um problema de segurança:
     - Passos para reproduzir
     - Impacto observado/esperado
     - Versão do Taskvasne e do Windows
-    - Evidências (logs, prints, PoC)
-    - Logs relevantes em `%APPDATA%\taskvasne\logs\`
+    - Evidências (prints, passos mínimos ou PoC)
 
 Repositório: https://github.com/rkvasne/taskvasne
 
@@ -37,5 +36,5 @@ O Taskvasne é um utilitário local. Ainda assim, são considerados problemas re
 
 ## 3) Versões suportadas
 
-- A versão suportada é a mais recente publicada em Releases (v0.1.2 no momento).
+- A versão suportada é a mais recente publicada em Releases (v0.3.3 no momento).
 - Consulte o histórico em [CHANGELOG.md](CHANGELOG.md).

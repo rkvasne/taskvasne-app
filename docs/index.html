@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Taskvasne v0.3.2 - Gerenciador de Processos e Portas para Windows 11</title>
+        <title>Taskvasne v0.3.3 - Gerenciador de Processos e Portas para Windows 11</title>
         <meta
             name="description"
             content="Gerenciador de portas ultra-rápido para Windows 11 desenvolvido em Rust e Tauri. Encerre conflitos de porta instantaneamente, libere processos travados e gerencie conexões com zero telemetria."
@@ -137,7 +137,7 @@
                         <div class="hero-announcement-pill">
                             <div class="hero-pill-badge">
                                 <img src="icon.svg" alt="Taskvasne" class="hero-pill-icon" />
-                                <span>v0.3.2</span>
+                                <span>v0.3.3</span>
                             </div>
                             <span class="hero-pill-text" data-i18n="hero.pill"
                                 >Nativo para Windows 11 &amp; 10</span
@@ -970,6 +970,7 @@
 
             <!-- Seção Engenharia & Specs -->
             <section class="specs-section" id="specs">
+                <div id="security"></div>
                 <div class="container">
                     <div class="section-header">
                         <div class="badge" data-i18n="specs.badge">Engenharia</div>
@@ -1082,7 +1083,7 @@
                             <h3 class="download-card-title" data-i18n="dl.c1.title">
                                 Instalador Windows
                             </h3>
-                            <p class="download-card-file">Taskvasne-Setup-0.3.2.exe</p>
+                            <p class="download-card-file">Taskvasne_0.3.3_x64-setup.exe</p>
                             <p class="download-card-desc" data-i18n="dl.c1.desc">
                                 Instala&ccedil;&atilde;o padr&atilde;o com atalhos e
                                 integra&ccedil;&atilde;o autom&aacute;tica &agrave; bandeja do
@@ -1105,7 +1106,7 @@
                             <h3 class="download-card-title" data-i18n="dl.c2.title">
                                 Pacote MSI Corporativo
                             </h3>
-                            <p class="download-card-file">Taskvasne_0.3.2_x64_en-US.msi</p>
+                            <p class="download-card-file">Taskvasne_0.3.3_x64_en-US.msi</p>
                             <p class="download-card-desc" data-i18n="dl.c2.desc">
                                 Pacote padronizado para instala&ccedil;&atilde;o corporativa via
                                 winget, Intune ou GPO.
@@ -1663,7 +1664,7 @@
                         'Gere um QR Code com o IP local da aplicação e teste no celular sem digitar URLs manualmente.',
                     'feat.p4.title': 'Monitoramento de Status e Latência',
                     'feat.p4.desc':
-                        'Testa se o servidor está online e mede o tempo de resposta em tempo real com gráfico do histórico.',
+                        'Testa se o servidor HTTP está online e mede o tempo de resposta (RTT) em tempo real.',
                     'feat.p5.title': 'Exportador para .env.local e Markdown',
                     'feat.p5.desc':
                         'Exporte a lista de portas ativas para .env.local ou gere uma tabela Markdown para sua documentação.',
@@ -1810,7 +1811,7 @@
                         'Generate a local IP QR Code and test on your smartphone without typing URLs manually.',
                     'feat.p4.title': 'Status & Latency Monitoring',
                     'feat.p4.desc':
-                        'Checks HTTP server status and measures response time in real time with visual history.',
+                        'Checks HTTP server status and measures response time (RTT) in real time.',
                     'feat.p5.title': 'Exporter for .env.local & Markdown',
                     'feat.p5.desc':
                         'Export active ports to .env.local or generate a Markdown table for your team documentation.',

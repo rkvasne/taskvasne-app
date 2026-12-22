@@ -1,7 +1,7 @@
-# 📊 Status do Projeto - Taskvasne
+﻿# 📊 Status do Projeto - Taskvasne
 
 > **Última Atualização:** 22/12/2026  
-> **Fase Atual:** Estável / Produção (v0.3.2)
+> **Fase Atual:** Estável / Produção (v0.3.3)
 
 ---
 
@@ -15,6 +15,12 @@
 ---
 
 ## 📝 Histórico de Sessões
+
+### 2026-12-22 — Release v0.3.3: Landing Mobile, Alinhamento de Docs, Teclado na Lista e Drag & Drop no Unlocker
+
+- **Versão v0.3.3:** Bump patch com `npm test` 29/29, `eslint` 0 erros, `cargo test` 16/16, `cargo clippy` 0 warnings, `audit:quality` e `verify:full` 100% conformes.
+- **Melhorias 1, 2 e 3 (pós-Prompts 02 + 43):** corrigido header/demo mobile em `docs/styles.css`, alinhados `README.md`/`CONTRIBUTING.md`/`SECURITY.md`/`docs/index.html`, adicionada navegação completa por teclado (`↑`/`↓`/`→`/`←`/`Delete`) em `#port-list` e drag & drop nativo (`tauri://drag-drop`) no Unlocker.
+- **Aprendizado da release (fato):** o diagnóstico paralelo read-only (Prompts 02 + 43) identificou bugs reais na landing mobile (`docs/styles.css` sem regra de exibição do `.mobile-menu-btn` em `≤768px`) e divergências acumuladas em `README.md`/`SECURITY.md`/`CONTRIBUTING.md` que não eram capturados por testes unitários.
 
 ### 2026-12-22 — Release v0.3.2: Redesign UI/UX (Atalho 105) e Janela Redimensionável 540×620
 
@@ -119,5 +125,5 @@
 
 ---
 
-_Última atualização: 22/12/2026 • v0.3.2_
+_Última atualização: 22/12/2026 • v0.3.3_
 _Editado via: Antigravity | Modelo: Gemini Neon (Medium) | OS: Windows 11_

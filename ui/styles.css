@@ -2467,3 +2467,19 @@ body {
         gap: 6px;
     }
 }
+
+/* Keyboard Row Focus & Native Drag-Drop Feedback */
+.port-item:focus-within {
+    background: rgba(255, 255, 255, 0.055);
+}
+
+.container.drop-active {
+    outline: 2px dashed var(--accent-color);
+    outline-offset: -4px;
+}
+
+#unlocker-view.drop-active .locked-list {
+    border: 1px dashed rgba(96, 205, 255, 0.55);
+    border-radius: 8px;
+    background: rgba(96, 205, 255, 0.04);
+}

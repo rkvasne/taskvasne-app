@@ -40,7 +40,7 @@ Antes de criar uma issue:
 - Use o template de bug report
 - Inclua informações do sistema (Windows version, Node.js version)
 - Descreva os passos para reproduzir o problema
-- Anexe logs relevantes (veja `%APPDATA%\taskvasne\logs\`)
+- Anexe evidências (prints ou passos mínimos)
 
 **Exemplo de bug report:**
 
@@ -49,12 +49,11 @@ Antes de criar uma issue:
 **Passos para reproduzir:**
 
 1. Abra o Taskvasne
-2. Clique em "Matar" em um processo inexistente
-3. Observe o erro no console
+2. Clique em "Parar" em um processo inexistente
+3. Observe o erro exibido no toast
 
 **Comportamento esperado:** Mensagem de erro clara ao usuário
-**Sistema:** Windows 11 Pro | Rust 1.77+ | Node.js 20 | Taskvasne 0.1.0
-**Logs:** [anexar arquivo]
+**Sistema:** Windows 11 Pro | Rust 1.77+ | Node.js 22+ | Taskvasne 0.3.3
 ```
 
 ---
@@ -74,12 +73,12 @@ Para sugestões de features:
 
 #### Setup do Ambiente
 
-Scripts e comandos do projeto em [README.md](README.md#-scripts-disponíveis).
+Scripts e comandos do projeto em [README.md](README.md#scripts-disponíveis).
 
 #### Pré-requisitos
 
 - **Rust:** 1.77 ou superior (com `cargo` e `rustc`)
-- **Node.js:** 18.x ou superior
+- **Node.js:** 22.x ou superior
 - **npm:** 9.x ou superior
 - **Git:** Qualquer versão recente
 - **Windows:** 10/11 (projeto focado em Windows)

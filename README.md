@@ -7,7 +7,7 @@
 **O gerenciador unificado de processos, portas e pastas presas para Windows 11.**  
 _Controle rápido sobre apps abertos, servidores locais (Node.js, Docker, etc.) e pastas bloqueadas com design moderno._
 
-[![Version](https://img.shields.io/badge/version-0.3.2-blue.svg?style=for-the-badge)](https://github.com/rkvasne/taskvasne/releases)
+[![Version](https://img.shields.io/badge/version-0.3.3-blue.svg?style=for-the-badge)](https://github.com/rkvasne/taskvasne/releases)
 [![Rust](https://img.shields.io/badge/rust-1.77%2B-red.svg?style=for-the-badge)](https://www.rust-lang.org/)
 [![Tauri](https://img.shields.io/badge/tauri-v2-yellow.svg?style=for-the-badge)](https://tauri.app/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg?style=for-the-badge)](https://choosealicense.com/licenses/mit/)
@@ -37,13 +37,13 @@ Taskvasne é um utilitário de bandeja ultra-leve para Windows 11 construído em
 - **Suporte a Sockets UDP (Novo v0.2.0)**: Monitoramento completo de conexões em escuta tanto em `TCP` quanto em `UDP` com badges dedicados.
 - **Notificação Toast de Novas Portas Dev (Novo v0.2.0)**: Alerta nativo instantâneo no Windows quando um novo servidor de desenvolvimento abre uma porta.
 - **Menu de Contexto Rápido**: Botão direito para abrir projeto no VS Code, Terminal (Windows Terminal ou PowerShell) ou Explorer, além de copiar URL e comando cURL.
-- **Monitoramento de Status e Latência (Novo)**: Sondagem de conexões HTTP com medição de tempo de resposta em tempo real e mini gráfico visual do histórico.
+- **Monitoramento de Status e Latência**: Sondagem de conexões HTTP com medição de tempo de resposta (RTT) em tempo real.
 - **Compartilhamento Wi-Fi / Rede Local com QR Code (Novo)**: Geração instantânea de URL com IP local e QR Code SVG autocontido para testar em smartphones ou outros dispositivos da LAN.
 - **Exportação de Portas (Novo)**: Exporte rapidamente a tabela de portas ativas em Markdown ou gere variáveis de ambiente `.env.local` com um clique.
 - **Delta Watcher de Sockets (Novo)**: Thread em background em Rust que detecta abertura/fechamento de portas instantaneamente sem depender exclusivamente de polling.
 - **Encerramento de Processos Zumbis (Novo)**: Detecção e eliminação de processos Dev órfãos cujos processos-pai (VS Code, terminal) foram encerrados.
 - **Desbloqueador de Pastas Presas**: Descubra e encerre processos que estão segurando pastas e impedindo renomear ou excluir, via Win32 Restart Manager API e scanner de CWD.
-- **Data Grid Alinhado em 1 Linha**: Colunas estritas (`Processo`, `Porta`, `Consumo`, `Tipo` e ações) em janela redimensionável (`540×620`, mín. `480×460`) com linhas filhas na mesma ordem.
+- **Data Grid Alinhado em 1 Linha**: Colunas estritas (`Processo`, `Porta`, `Consumo`, `Tipo` e ações) em janela redimensionável (`640×640`, mín. `560×480`) com linhas filhas na mesma ordem.
 - **Botão Parar Dev**: Encerramento de todos os servidores de desenvolvimento ativos com um clique ou atalho `Ctrl+Shift+K`.
 - **Motor Nativo Rust**: Varredura direta de sockets TCP em memória via APIs de sistema, sem processos externos lentos.
 - **Ultra Leve**: Consumo mínimo de memória (~20-30 MB de RAM) e binário executável otimizado.
@@ -57,7 +57,7 @@ Taskvasne é um utilitário de bandeja ultra-leve para Windows 11 construído em
 - **Modal Sobre**: Janela "Sobre" embutida com informações do aplicativo, links para GitHub, LinkedIn e site oficial.
 - **Kill Process**: Encerre processos travados ou indesejados com um único clique e feedback visual suave.
 - **Atualização Automática**: A lista de portas se atualiza automaticamente a cada 5 segundos com botão de refresh manual.
-- **Click-to-Open**: Clique no número da porta ou no nome do processo para abrir `http://localhost:<porta>` no navegador padrão.
+- **Click-to-Copy & Open**: Clique no número da porta para copiar `http://localhost:<porta>`, ou clique no nome do processo com porta para abrir no navegador padrão.
 - **Instância Única**: Previne múltiplas janelas, focando a instância existente caso seja aberta novamente.
 
 ## 🔒 Segurança e Privacidade
@@ -106,21 +106,21 @@ Acesse [taskvasne.vercel.app](https://taskvasne.vercel.app) para baixar o instal
 
 Acesse [GitHub Releases](https://github.com/rkvasne/taskvasne/releases/latest) e baixe o formato desejado:
 
-- `taskvasne_0.1.3_x64-setup.exe` (Instalador NSIS, ~1.9 MB)
-- `taskvasne_0.1.3_x64_en-US.msi` (Instalador MSI, ~2.9 MB)
-- `taskvasne.exe` (Binário standalone portátil, ~8.6 MB)
+- `Taskvasne_0.3.3_x64-setup.exe` (Instalador NSIS, ~2.0 MB)
+- `Taskvasne_0.3.3_x64_en-US.msi` (Instalador MSI, ~3.1 MB)
+- `taskvasne.exe` (Binário standalone portátil, ~9.0 MB)
 
 **Instalação:**
 
 1. Baixe o instalador (`.exe` ou `.msi`) ou utilize a versão portátil standalone.
-2. Execute o Taskvasne. O aplicativo iniciará minimizado na bandeja do sistema (System Tray).
+2. Execute o Taskvasne. O aplicativo abre posicionado próximo à bandeja do sistema (System Tray) e permanece residente ao perder o foco.
 
 ## 🚀 Como Usar
 
 1. Abra o `Taskvasne.exe`.
-2. Aguarde a lista carregar ou clique em **Refresh**.
-3. Clique na porta para abrir `http://localhost:<porta>` no navegador.
-4. Clique em **Stop** para encerrar processos indesejados.
+2. Aguarde a lista carregar ou pressione **F5** / clique em **Atualizar**.
+3. Clique na porta para copiar `http://localhost:<porta>` ou no nome do processo para abrir no navegador.
+4. Use **↑/↓** para navegar pela lista e **Delete** ou o botão **Parar** para encerrar processos.
 
 ## 🌐 Site (Documentação Web)
 
@@ -150,9 +150,9 @@ O projeto utiliza o motor nativo do **Tauri v2** acoplado ao compilador **Rust**
 
 2. **Resultado:**
    Os artefatos finais são gerados em `src-tauri/target/release/`:
-    - `taskvasne.exe`: Executável nativo standalone (~8.6 MB).
-    - `bundle/nsis/taskvasne_0.1.3_x64-setup.exe`: Instalador moderno NSIS (~1.9 MB).
-    - `bundle/msi/taskvasne_0.1.3_x64_en-US.msi`: Instalador MSI para ambientes corporativos (~2.9 MB).
+    - `taskvasne.exe`: Executável nativo standalone (~9.0 MB).
+    - `bundle/nsis/Taskvasne_0.3.3_x64-setup.exe`: Instalador moderno NSIS (~2.0 MB).
+    - `bundle/msi/Taskvasne_0.3.3_x64_en-US.msi`: Instalador MSI para ambientes corporativos (~3.1 MB).
 
 #### Vantagens da Arquitetura Rust + Tauri v2 vs Electron:
 

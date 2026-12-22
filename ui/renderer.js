@@ -407,6 +407,73 @@ if (searchInput) {
             searchQuery = '';
             if (clearSearchBtn) clearSearchBtn.classList.add('hidden');
             renderFilteredProcesses();
+        } else if (e.key === 'ArrowDown' && listElement) {
+            const firstRow = listElement.querySelector('.port-item');
+            if (firstRow) {
+                e.preventDefault();
+                focusRowPrimaryControl(firstRow);
+            }
+        }
+    });
+}
+
+function focusRowPrimaryControl(row) {
+    if (!row) return;
+    const target =
+        row.querySelector('.process-name-btn') ||
+        row.querySelector('.group-chevron') ||
+        row.querySelector('.port-copy-btn') ||
+        row.querySelector('.kill-btn') ||
+        row.querySelector('button');
+    if (target) {
+        target.focus();
+        row.scrollIntoView({ block: 'nearest' });
+    }
+}
+
+if (listElement) {
+    listElement.addEventListener('keydown', e => {
+        const currentRow = e.target.closest('.port-item');
+        if (!currentRow) return;
+
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const rows = [...listElement.querySelectorAll('.port-item')];
+            const idx = rows.indexOf(currentRow);
+            if (e.key === 'ArrowDown' && idx < rows.length - 1) {
+                focusRowPrimaryControl(rows[idx + 1]);
+            } else if (e.key === 'ArrowUp') {
+                if (idx > 0) {
+                    focusRowPrimaryControl(rows[idx - 1]);
+                } else if (searchInput) {
+                    searchInput.focus();
+                }
+            }
+        } else if (e.key === 'ArrowRight') {
+            const chevron = currentRow.querySelector('.group-chevron');
+            if (chevron && chevron.getAttribute('aria-expanded') === 'false') {
+                e.preventDefault();
+                chevron.click();
+            }
+        } else if (e.key === 'ArrowLeft') {
+            const chevron = currentRow.querySelector('.group-chevron');
+            if (chevron && chevron.getAttribute('aria-expanded') === 'true') {
+                e.preventDefault();
+                chevron.click();
+            } else if (currentRow.classList.contains('child-item')) {
+                const groupWrap = currentRow.closest('.group-children');
+                const parentRow = groupWrap ? groupWrap.previousElementSibling : null;
+                if (parentRow && parentRow.classList.contains('port-item')) {
+                    e.preventDefault();
+                    focusRowPrimaryControl(parentRow);
+                }
+            }
+        } else if (e.key === 'Delete') {
+            const killBtn = currentRow.querySelector('.kill-btn');
+            if (killBtn) {
+                e.preventDefault();
+                killBtn.click();
+            }
         }
     });
 }
@@ -1134,7 +1201,7 @@ function renderUnlockerInitialHint() {
     lockedListElement.innerHTML = `
         <div class="empty-state initial-hint">
             ${ICONS.folderHint}
-            <div>Cole o caminho de uma pasta bloqueada acima e clique em <b>Inspecionar</b>.</div>
+            <div>Arraste uma pasta para esta janela ou cole o caminho acima e clique em <b>Inspecionar</b>.</div>
         </div>
     `;
 }
@@ -1925,6 +1992,24 @@ if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.listen)
     window.__TAURI__.event.listen('open-unlocker', event => {
         if (typeof event.payload === 'string' && event.payload.trim()) {
             openUnlockerForPath(event.payload);
+        }
+    });
+
+    const containerEl = document.querySelector('.container');
+    const setDropHighlight = active => {
+        if (containerEl) containerEl.classList.toggle('drop-active', active);
+        if (unlockerView) unlockerView.classList.toggle('drop-active', active);
+    };
+
+    window.__TAURI__.event.listen('tauri://drag-enter', () => setDropHighlight(true));
+    window.__TAURI__.event.listen('tauri://drag-leave', () => setDropHighlight(false));
+    window.__TAURI__.event.listen('tauri://drag-drop', event => {
+        setDropHighlight(false);
+        const paths =
+            event.payload && Array.isArray(event.payload.paths) ? event.payload.paths : [];
+        if (paths.length > 0 && typeof paths[0] === 'string' && paths[0].trim()) {
+            openUnlockerForPath(paths[0]);
+            showToast('Pasta recebida — inspecionando bloqueios...', 'info');
         }
     });
 }
