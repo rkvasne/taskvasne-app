@@ -1,7 +1,7 @@
 ﻿# 📊 Status do Projeto - Taskvasne
 
 > **Última Atualização:** 22/12/2026  
-> **Fase Atual:** Estável / Produção (v0.3.1)
+> **Fase Atual:** Estável / Produção (v0.3.2)
 
 ---
 
@@ -15,6 +15,13 @@
 ---
 
 ## 📝 Histórico de Sessões
+
+### 2026-12-22 — Release v0.3.2: Redesign UI/UX (Atalho 105) e Janela Redimensionável 540×620
+
+- **Versão v0.3.2:** Bump patch com `npm test` 29/29, `npm run lint` 0 erros, `cargo test` 16/16, `cargo clippy` 0 warnings, `audit:quality` e `verify:full` 100% conformes.
+- **Janela & Layout:** ampliada para `540×620` redimensionável (`minWidth: 480`, `minHeight: 460`), topo enxugado e grid estrito de 1 linha (`Processo | Porta | Consumo | Tipo | Ações`) com ícones SVG monocromáticos.
+- **Feedback, A11y & Performance:** substituição de 100% dos `alert()`/`window.confirm()` por toasts inline e modal de confirmação acessível, WCAG AA ≥ 4.5:1, focus trap + `Escape`, cache único de grupos, TTL nos probes HTTP e revisão independente Atalho 136 concluída.
+- **Aprendizado da release (fato):** o verificador independente do Atalho 105 e o code review do Atalho 136 pegaram regressões sutis antes da publicação (`.action-btn.secondary` fixo em 32px, scroll do `#context-menu`, checagem de `KillResult.success` no Unlocker e confirmação para processos `system` no menu de contexto).
 
 ### 2026-12-22 — Release v0.3.1: Modularização do Backend Rust (Prompt 05) e Higiene de BOM
 
@@ -112,5 +119,5 @@
 
 ---
 
-_Última atualização: 22/12/2026 • v0.3.1_
+_Última atualização: 22/12/2026 • v0.3.2_
 _Editado via: Antigravity | Modelo: Gemini Neon (Medium) | OS: Windows 11_

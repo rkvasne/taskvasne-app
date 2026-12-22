@@ -86,8 +86,8 @@ fn show_window(window: &WebviewWindow) {
     if let Ok(Some(monitor)) = window.primary_monitor() {
         let scale = monitor.scale_factor();
         let win_size = window.outer_size().unwrap_or(PhysicalSize::new(
-            (410.0 * scale) as u32,
-            (580.0 * scale) as u32,
+            (540.0 * scale) as u32,
+            (620.0 * scale) as u32,
         ));
 
         let margin_x = (14.0 * scale) as i32;

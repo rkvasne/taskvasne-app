@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="pt-BR">
     <head>
         <meta charset="UTF-8" />
         <meta
@@ -12,37 +12,52 @@
 
     <body>
         <div class="container">
-            <div class="header">
+            <header class="header">
                 <div class="title">Taskvasne</div>
                 <div class="header-actions">
-                    <div class="export-dropdown-wrapper">
-                        <button id="btn-export" class="icon-btn" title="Exportar">
+                    <div class="export-dropdown-wrapper" id="export-wrapper">
+                        <button
+                            id="btn-export"
+                            type="button"
+                            class="icon-btn"
+                            title="Exportar portas"
+                            aria-label="Exportar portas"
+                            aria-haspopup="menu"
+                            aria-expanded="false"
+                        >
                             <svg
                                 width="16"
                                 height="16"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                stroke-width="2"
+                                stroke-width="1.75"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
+                                aria-hidden="true"
                             >
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                <polyline points="7 10 12 15 17 10"></polyline>
-                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                                <polyline points="16 6 12 2 8 6"></polyline>
+                                <line x1="12" y1="2" x2="12" y2="15"></line>
                             </svg>
                         </button>
-                        <div id="export-dropdown" class="export-dropdown hidden">
-                            <button id="btn-export-markdown" class="dropdown-item">
+                        <div id="export-dropdown" class="export-dropdown hidden" role="menu">
+                            <button
+                                id="btn-export-markdown"
+                                type="button"
+                                class="dropdown-item"
+                                role="menuitem"
+                            >
                                 <svg
                                     width="14"
                                     height="14"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
-                                    stroke-width="2"
+                                    stroke-width="1.75"
                                     stroke-linecap="round"
                                     stroke-linejoin="round"
+                                    aria-hidden="true"
                                 >
                                     <line x1="8" y1="6" x2="21" y2="6"></line>
                                     <line x1="8" y1="12" x2="21" y2="12"></line>
@@ -53,16 +68,22 @@
                                 </svg>
                                 <span data-i18n="exportMarkdown">Copiar Tabela (Markdown)</span>
                             </button>
-                            <button id="btn-export-env" class="dropdown-item">
+                            <button
+                                id="btn-export-env"
+                                type="button"
+                                class="dropdown-item"
+                                role="menuitem"
+                            >
                                 <svg
                                     width="14"
                                     height="14"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
-                                    stroke-width="2"
+                                    stroke-width="1.75"
                                     stroke-linecap="round"
                                     stroke-linejoin="round"
+                                    aria-hidden="true"
                                 >
                                     <path
                                         d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
@@ -70,22 +91,28 @@
                                     <polyline points="14 2 14 8 20 8"></polyline>
                                     <line x1="16" y1="13" x2="8" y2="13"></line>
                                     <line x1="16" y1="17" x2="8" y2="17"></line>
-                                    <polyline points="10 9 9 9 8 9"></polyline>
                                 </svg>
                                 <span data-i18n="exportEnv">Copiar Variáveis (.env.local)</span>
                             </button>
                         </div>
                     </div>
-                    <button id="refresh" class="icon-btn" title="Atualizar">
+                    <button
+                        id="refresh"
+                        type="button"
+                        class="icon-btn"
+                        title="Atualizar (F5)"
+                        aria-label="Atualizar lista"
+                    >
                         <svg
                             width="16"
                             height="16"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            stroke-width="2"
+                            stroke-width="1.75"
                             stroke-linecap="round"
                             stroke-linejoin="round"
+                            aria-hidden="true"
                         >
                             <path d="M23 4v6h-6"></path>
                             <path d="M1 20v-6h6"></path>
@@ -94,129 +121,242 @@
                             ></path>
                         </svg>
                     </button>
-                    <button id="about" class="icon-btn" title="Sobre">
+                    <button
+                        id="about"
+                        type="button"
+                        class="icon-btn"
+                        title="Sobre o Taskvasne"
+                        aria-label="Sobre o Taskvasne"
+                    >
                         <svg
                             width="16"
                             height="16"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            stroke-width="2"
+                            stroke-width="1.75"
                             stroke-linecap="round"
                             stroke-linejoin="round"
+                            aria-hidden="true"
                         >
                             <circle cx="12" cy="12" r="10"></circle>
                             <line x1="12" y1="16" x2="12" y2="12"></line>
                             <line x1="12" y1="8" x2="12.01" y2="8"></line>
                         </svg>
                     </button>
-                    <button id="quit" class="icon-btn danger" title="Sair">
+                    <button
+                        id="quit"
+                        type="button"
+                        class="icon-btn danger"
+                        title="Encerrar Taskvasne completamente"
+                        aria-label="Encerrar Taskvasne"
+                    >
                         <svg
                             width="16"
                             height="16"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            stroke-width="2"
+                            stroke-width="1.75"
                             stroke-linecap="round"
                             stroke-linejoin="round"
+                            aria-hidden="true"
                         >
-                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                            <polyline points="16 17 21 12 16 7"></polyline>
-                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                            <line x1="12" y1="2" x2="12" y2="12"></line>
                         </svg>
                     </button>
                 </div>
-            </div>
-            <div id="status-banner" class="status-banner">
-                <span class="status-dot"></span>
-                <span id="status-text">Taskvasne ativo na bandeja do sistema</span>
-                <button id="close-status" class="status-close-btn" title="Fechar aviso">×</button>
-            </div>
-            <div class="tabs-nav" id="main-tabs">
-                <button class="tab-btn active" data-tab="ports-view" id="tab-btn-ports">
+            </header>
+
+            <nav class="tabs-nav" id="main-tabs" role="tablist" aria-label="Navegação principal">
+                <button
+                    type="button"
+                    class="tab-btn active"
+                    data-tab="ports-view"
+                    id="tab-btn-ports"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="ports-view"
+                    tabindex="0"
+                >
                     <svg
-                        width="13"
-                        height="13"
+                        width="14"
+                        height="14"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="2"
+                        stroke-width="1.75"
                         stroke-linecap="round"
                         stroke-linejoin="round"
+                        aria-hidden="true"
                     >
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="2" y1="12" x2="22" y2="12"></line>
-                        <path
-                            d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
-                        ></path>
+                        <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
                     </svg>
                     <span data-i18n="tabProcesses">Processos</span>
                     <span class="tab-badge" id="tab-ports-count">0</span>
                 </button>
-                <button class="tab-btn" data-tab="unlocker-view" id="tab-btn-unlocker">
+                <button
+                    type="button"
+                    class="tab-btn"
+                    data-tab="unlocker-view"
+                    id="tab-btn-unlocker"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="unlocker-view"
+                    tabindex="-1"
+                >
                     <svg
-                        width="13"
-                        height="13"
+                        width="14"
+                        height="14"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="2"
+                        stroke-width="1.75"
                         stroke-linecap="round"
                         stroke-linejoin="round"
+                        aria-hidden="true"
                     >
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                         <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
                     </svg>
-                    <span>Desbloquear Pasta</span>
+                    <span data-i18n="tabUnlocker">Desbloquear Pasta</span>
                 </button>
-            </div>
+            </nav>
 
             <!-- Painel 1: Gerenciador de Processos e Portas -->
-            <div id="ports-view" class="view-panel active">
-                <div class="port-state-filters" id="port-state-filters">
-                    <button class="port-filter-pill active" data-port-filter="all">
-                        <span data-i18n="filterPortAll">Todos</span>
-                        <span class="pill-count" id="count-port-all">0</span>
+            <section
+                id="ports-view"
+                class="view-panel active"
+                role="tabpanel"
+                aria-labelledby="tab-btn-ports"
+            >
+                <div
+                    class="category-filters"
+                    id="category-filters"
+                    role="group"
+                    aria-label="Filtrar por categoria"
+                >
+                    <button
+                        type="button"
+                        class="filter-pill active"
+                        data-category="all"
+                        aria-pressed="true"
+                    >
+                        <span>Todos</span>
+                        <span class="pill-count" id="count-all">0</span>
                     </button>
-                    <button class="port-filter-pill" data-port-filter="with-port">
-                        <span data-i18n="filterWithPort">Com porta</span>
-                        <span class="pill-count" id="count-port-with">0</span>
-                    </button>
-                    <button class="port-filter-pill" data-port-filter="without-port">
-                        <span data-i18n="filterWithoutPort">Sem porta</span>
-                        <span class="pill-count" id="count-port-without">0</span>
-                    </button>
-                </div>
-                <div class="category-filters" id="category-filters">
-                    <button class="filter-pill active" data-category="all">
-                        Todos <span class="pill-count" id="count-all">0</span>
-                    </button>
-                    <button class="filter-pill" data-category="app">
-                        📦 Apps <span class="pill-count" id="count-app">0</span>
-                    </button>
-                    <button class="filter-pill" data-category="dev">
-                        ⚡ Dev <span class="pill-count" id="count-dev">0</span>
-                    </button>
-                    <button class="filter-pill" data-category="database">
-                        🗄️ Bancos <span class="pill-count" id="count-database">0</span>
-                    </button>
-                    <button class="filter-pill" data-category="system">
-                        🛡️ Sistema <span class="pill-count" id="count-system">0</span>
-                    </button>
-                </div>
-                <div class="search-bar-container">
-                    <div class="search-input-wrapper">
+                    <button
+                        type="button"
+                        class="filter-pill"
+                        data-category="app"
+                        aria-pressed="false"
+                    >
                         <svg
-                            class="search-icon"
                             width="13"
                             height="13"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
-                            stroke-width="2"
+                            stroke-width="1.75"
                             stroke-linecap="round"
                             stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                        </svg>
+                        <span>Apps</span>
+                        <span class="pill-count" id="count-app">0</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="filter-pill"
+                        data-category="dev"
+                        aria-pressed="false"
+                    >
+                        <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.75"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <polyline points="16 18 22 12 16 6"></polyline>
+                            <polyline points="8 6 2 12 8 18"></polyline>
+                        </svg>
+                        <span>Dev</span>
+                        <span class="pill-count" id="count-dev">0</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="filter-pill"
+                        data-category="database"
+                        aria-pressed="false"
+                    >
+                        <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.75"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                        </svg>
+                        <span>Bancos</span>
+                        <span class="pill-count" id="count-database">0</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="filter-pill"
+                        data-category="system"
+                        aria-pressed="false"
+                    >
+                        <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.75"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        <span>Sistema</span>
+                        <span class="pill-count" id="count-system">0</span>
+                    </button>
+                </div>
+
+                <div class="search-bar-container">
+                    <div class="search-input-wrapper">
+                        <svg
+                            class="search-icon"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.75"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
                         >
                             <circle cx="11" cy="11" r="8"></circle>
                             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -226,41 +366,105 @@
                             id="search-input"
                             class="search-input"
                             placeholder="Buscar app, :porta, pid: ou path:... (Ctrl+F)"
+                            aria-label="Buscar processos ou portas"
                             autocomplete="off"
                             spellcheck="false"
                         />
                         <button
                             id="clear-search"
+                            type="button"
                             class="clear-search-btn hidden"
                             title="Limpar busca"
+                            aria-label="Limpar busca"
                         >
-                            ×
+                            <svg
+                                width="12"
+                                height="12"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                aria-hidden="true"
+                            >
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
                         </button>
                     </div>
+
+                    <div
+                        class="port-segmented"
+                        id="port-state-filters"
+                        role="group"
+                        aria-label="Filtrar por porta"
+                    >
+                        <button
+                            type="button"
+                            class="port-seg-btn active"
+                            data-port-filter="all"
+                            aria-pressed="true"
+                            title="Mostrar todos os processos"
+                        >
+                            <span data-i18n="filterPortAll">Todos</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="port-seg-btn"
+                            data-port-filter="with-port"
+                            aria-pressed="false"
+                            title="Apenas processos com porta aberta"
+                        >
+                            <span data-i18n="filterWithPort">Com porta</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="port-seg-btn"
+                            data-port-filter="without-port"
+                            aria-pressed="false"
+                            title="Apenas processos sem porta aberta"
+                        >
+                            <span data-i18n="filterWithoutPort">Sem porta</span>
+                        </button>
+                    </div>
+
                     <button
                         id="btn-kill-dev"
+                        type="button"
                         class="btn-kill-dev hidden"
                         title="Encerrar todos os servidores Dev (Ctrl+Shift+K)"
                     >
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
-                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-                        </svg>
-                        <span>Parar Dev (<span id="dev-count-label">0</span>)</span>
-                    </button>
-                    <button
-                        id="btn-kill-orphans"
-                        class="btn-kill-orphans hidden"
-                        title="Encerrar processos zumbis/órfãos abandonados"
-                    >
                         <svg
-                            width="11"
-                            height="11"
+                            width="12"
+                            height="12"
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
                             stroke-width="2"
                             stroke-linecap="round"
                             stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                        </svg>
+                        <span>Dev (<span id="dev-count-label">0</span>)</span>
+                    </button>
+                    <button
+                        id="btn-kill-orphans"
+                        type="button"
+                        class="btn-kill-orphans hidden"
+                        title="Encerrar processos zumbis/órfãos abandonados"
+                    >
+                        <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.75"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
                         >
                             <path
                                 d="M12 2a5 5 0 0 0-5 5v14l3-2 2 2 2-2 3 2V7a5 5 0 0 0-5-5z"
@@ -271,53 +475,79 @@
                         <span>Zumbis (<span id="orphan-count-label">0</span>)</span>
                     </button>
                 </div>
+
                 <div class="table-header" id="table-header">
-                    <span class="th-col th-port sortable" data-sort="port" title="Ordenar por porta"
-                        >Porta <span class="sort-arrow"></span
-                    ></span>
-                    <span
+                    <button
+                        type="button"
                         class="th-col th-process sortable"
                         data-sort="name"
-                        title="Ordenar por nome"
-                        >Processo <span class="sort-arrow"></span
-                    ></span>
-                    <span
+                        aria-sort="none"
+                        title="Ordenar por processo"
+                    >
+                        <span>Processo</span><span class="sort-arrow" aria-hidden="true"></span>
+                    </button>
+                    <button
+                        type="button"
+                        class="th-col th-port sortable"
+                        data-sort="port"
+                        aria-sort="none"
+                        title="Ordenar por porta"
+                    >
+                        <span>Porta</span><span class="sort-arrow" aria-hidden="true"></span>
+                    </button>
+                    <button
+                        type="button"
                         class="th-col th-metrics sortable"
                         data-sort="memory"
+                        aria-sort="none"
                         title="Ordenar por consumo"
-                        >Consumo / PID <span class="sort-arrow"></span
-                    ></span>
-                    <span
+                    >
+                        <span>Consumo</span><span class="sort-arrow" aria-hidden="true"></span>
+                    </button>
+                    <button
+                        type="button"
                         class="th-col th-category sortable"
                         data-sort="category"
+                        aria-sort="none"
                         title="Ordenar por tipo"
-                        >Tipo <span class="sort-arrow"></span
-                    ></span>
-                    <span class="th-col th-actions"></span>
+                    >
+                        <span>Tipo</span><span class="sort-arrow" aria-hidden="true"></span>
+                    </button>
+                    <span class="th-col th-actions" aria-hidden="true"></span>
                 </div>
-                <div id="port-list" class="port-list">
+
+                <div id="port-list" class="port-list" aria-busy="false">
                     <!-- Items will be injected here -->
                 </div>
-            </div>
+            </section>
 
             <!-- Painel 2: Desbloqueador de Pastas e Arquivos Presos -->
-            <div id="unlocker-view" class="view-panel hidden">
+            <section
+                id="unlocker-view"
+                class="view-panel hidden"
+                role="tabpanel"
+                aria-labelledby="tab-btn-unlocker"
+            >
                 <div class="unlocker-container">
                     <div class="unlocker-intro">
                         <div class="unlocker-title-row">
-                            <div class="unlocker-title">Desbloqueador de Pastas</div>
+                            <div class="unlocker-title" data-i18n="unlockerTitle">
+                                Desbloqueador de Pastas
+                            </div>
                             <button
                                 id="btn-toggle-explorer-menu"
+                                type="button"
                                 class="explorer-menu-btn"
                                 title="Integrar ao menu de contexto do Windows Explorer"
+                                aria-pressed="false"
                             >
-                                <span class="explorer-dot"></span>
+                                <span class="explorer-dot" aria-hidden="true"></span>
                                 <span id="explorer-menu-label" data-i18n="explorerMenuInactive"
                                     >Integrar ao Menu do Explorer</span
                                 >
                             </button>
                         </div>
-                        <div class="unlocker-subtitle">
+                        <div class="unlocker-subtitle" data-i18n="unlockerSubtitle">
                             Descubra e encerre processos que estão segurando pastas e impedindo
                             renomear ou excluir.
                         </div>
@@ -326,14 +556,15 @@
                         <div class="search-input-wrapper">
                             <svg
                                 class="search-icon"
-                                width="13"
-                                height="13"
+                                width="14"
+                                height="14"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                stroke-width="2"
+                                stroke-width="1.75"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
+                                aria-hidden="true"
                             >
                                 <path
                                     d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
@@ -344,136 +575,120 @@
                                 id="unlocker-path-input"
                                 class="search-input"
                                 placeholder="Cole o caminho da pasta presa (ex: D:\projetos\meu-app)..."
+                                aria-label="Caminho da pasta ou arquivo bloqueado"
                                 autocomplete="off"
                                 spellcheck="false"
                             />
                             <button
                                 id="clear-unlocker-path"
+                                type="button"
                                 class="clear-search-btn hidden"
-                                title="Limpar"
+                                title="Limpar caminho"
+                                aria-label="Limpar caminho"
                             >
-                                ×
+                                <svg
+                                    width="12"
+                                    height="12"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    aria-hidden="true"
+                                >
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
                             </button>
                         </div>
                         <button
-                            id="btn-inspect-path"
-                            class="action-btn primary"
-                            title="Inspecionar pasta"
-                        >
-                            <svg
-                                width="13"
-                                height="13"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            >
-                                <circle cx="11" cy="11" r="8"></circle>
-                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                            </svg>
-                            <span>Verificar</span>
-                        </button>
-                        <button
                             id="btn-paste-path"
+                            type="button"
                             class="action-btn secondary"
-                            title="Colar da área de transferência"
+                            title="Colar caminho da área de transferência e verificar"
+                            aria-label="Colar caminho e verificar"
                         >
                             <svg
-                                width="13"
-                                height="13"
+                                width="14"
+                                height="14"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                stroke-width="2"
+                                stroke-width="1.75"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
+                                aria-hidden="true"
                             >
                                 <path
                                     d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
                                 ></path>
                                 <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
                             </svg>
+                            <span data-i18n="paste">Colar</span>
+                        </button>
+                        <button
+                            id="btn-inspect-path"
+                            type="button"
+                            class="action-btn primary"
+                            title="Verificar bloqueios nesta pasta"
+                        >
+                            <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.75"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <span data-i18n="inspect">Inspecionar</span>
                         </button>
                     </div>
 
                     <div id="unlocker-action-bar" class="unlocker-action-bar hidden">
-                        <span id="unlocker-status-msg" class="unlocker-status-msg"></span>
-                        <button id="btn-release-all" class="btn-release-all" title="Liberar pasta">
+                        <span
+                            id="unlocker-status-msg"
+                            class="unlocker-status-msg"
+                            aria-live="polite"
+                        ></span>
+                        <button
+                            id="btn-release-all"
+                            type="button"
+                            class="btn-release-all"
+                            title="Liberar pasta"
+                        >
                             <svg
-                                width="12"
-                                height="12"
+                                width="14"
+                                height="14"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                stroke-width="2"
+                                stroke-width="1.75"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
+                                aria-hidden="true"
                             >
                                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                                 <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
                             </svg>
-                            <span>Liberar Pasta (Encerrar Todos)</span>
+                            <span data-i18n="unlockAll">Liberar Pasta (Encerrar Todos)</span>
                         </button>
                     </div>
 
-                    <div id="locked-list" class="locked-list">
-                        <div class="empty-state initial-hint">
-                            <svg
-                                width="32"
-                                height="32"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="rgba(255,255,255,0.3)"
-                                stroke-width="1.5"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                style="margin-bottom: 8px"
-                            >
-                                <path
-                                    d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
-                                ></path>
-                                <line x1="9" y1="14" x2="15" y2="14"></line>
-                            </svg>
-                            <div>
-                                Cole o caminho de uma pasta bloqueada acima e clique em
-                                <b>Verificar</b>.
-                            </div>
-                        </div>
-                    </div>
+                    <div id="locked-list" class="locked-list" aria-busy="false"></div>
                 </div>
-            </div>
+            </section>
 
-            <!-- Modal Sobre -->
-            <div id="about-modal" class="modal-overlay hidden">
-                <div class="modal-content">
-                    <div class="about-header">
-                        <img src="icon.png" class="about-icon" alt="Taskvasne" />
-                        <h2 class="about-title">Taskvasne</h2>
-                        <span class="about-version">v0.3.1</span>
-                    </div>
-                    <p class="about-desc" id="about-desc">
-                        Gerenciador de portas minimalista para Windows.
-                    </p>
-                    <div class="about-links">
-                        <button class="link-btn" data-url="https://kvasne.com">Website</button>
-                        <button class="link-btn" data-url="https://github.com/rkvasne/taskvasne">
-                            GitHub
-                        </button>
-                        <button class="link-btn" data-url="https://linkedin.com/in/rkvasne">
-                            LinkedIn
-                        </button>
-                    </div>
-                    <button id="close-about" class="btn-close">Fechar</button>
-                </div>
-            </div>
-
-            <!-- Barra de Status do Rodapé (Footer Status Bar) -->
+            <!-- Barra de Status do Rodapé (contextual à aba Processos) -->
             <footer class="status-bar" id="status-bar">
                 <div class="status-bar-left">
-                    <span class="status-bar-dot" title="Monitoramento Ativo"></span>
-                    <span id="status-bar-summary">Monitorando portas...</span>
+                    <span class="status-bar-dot" aria-hidden="true"></span>
+                    <span id="status-bar-summary" aria-live="polite">Monitorando processos...</span>
                 </div>
                 <div class="status-bar-right">
                     <span class="status-bar-pill tcp" id="status-tcp-count">TCP: 0</span>
@@ -482,23 +697,119 @@
             </footer>
         </div>
 
+        <!-- Toast Feedback Container (acessível) -->
+        <div
+            id="toast-container"
+            class="toast-container"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+        ></div>
+
+        <!-- Modal Sobre -->
+        <div
+            id="about-modal"
+            class="modal-overlay hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="about-modal-title"
+        >
+            <div class="modal-content">
+                <button
+                    id="close-about-x"
+                    type="button"
+                    class="modal-close-btn"
+                    title="Fechar (Esc)"
+                    aria-label="Fechar modal Sobre"
+                >
+                    <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                    >
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+                <div class="about-header">
+                    <img src="icon.png" class="about-icon" alt="Taskvasne" />
+                    <h2 class="about-title" id="about-modal-title">Taskvasne</h2>
+                    <span class="about-version">v0.3.2</span>
+                </div>
+                <p class="about-desc" id="about-desc">
+                    Gerenciador leve de processos, portas e pastas presas para Windows 11.
+                </p>
+                <div class="about-links">
+                    <button type="button" class="link-btn" data-url="https://kvasne.com">
+                        Website
+                    </button>
+                    <button
+                        type="button"
+                        class="link-btn"
+                        data-url="https://github.com/rkvasne/taskvasne"
+                    >
+                        GitHub
+                    </button>
+                    <button
+                        type="button"
+                        class="link-btn"
+                        data-url="https://linkedin.com/in/rkvasne"
+                    >
+                        LinkedIn
+                    </button>
+                </div>
+                <button id="close-about" type="button" class="btn-close" data-i18n="closeAbout">
+                    Fechar
+                </button>
+            </div>
+        </div>
+
+        <!-- Modal de Confirmação Inline (substitui window.confirm) -->
+        <div
+            id="confirm-modal"
+            class="modal-overlay hidden"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="confirm-modal-title"
+            aria-describedby="confirm-modal-msg"
+        >
+            <div class="modal-content confirm-modal-card">
+                <h3 class="confirm-title" id="confirm-modal-title">Confirmar ação</h3>
+                <p class="confirm-message" id="confirm-modal-msg"></p>
+                <div class="confirm-actions">
+                    <button id="confirm-cancel-btn" type="button" class="action-btn secondary">
+                        Cancelar
+                    </button>
+                    <button id="confirm-ok-btn" type="button" class="action-btn danger-solid">
+                        Confirmar
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- Menu de Contexto Flutuante -->
-        <div id="context-menu" class="context-menu hidden">
+        <div id="context-menu" class="context-menu hidden" role="menu">
             <div class="context-menu-header">
-                <span id="ctx-port-label" class="ctx-title">Porta</span>
+                <span id="ctx-port-label" class="ctx-title">Processo</span>
                 <span id="ctx-rtt-badge" class="ctx-badge hidden">Probe</span>
             </div>
-            <div class="context-divider"></div>
-            <button class="context-menu-item" id="ctx-pin-app">
+            <div class="context-divider" role="separator"></div>
+            <button type="button" class="context-menu-item" id="ctx-pin-app" role="menuitem">
                 <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
+                    aria-hidden="true"
                 >
                     <polygon
                         points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
@@ -506,66 +817,69 @@
                 </svg>
                 <span id="ctx-pin-label" data-i18n="pinApp">Fixar no topo</span>
             </button>
-            <button class="context-menu-item" id="ctx-copy-url">
+            <button type="button" class="context-menu-item" id="ctx-copy-url" role="menuitem">
                 <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
+                    aria-hidden="true"
                 >
                     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
                     <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
                 </svg>
                 <span data-i18n="copyUrl">Copiar URL</span>
-                <span class="ctx-shortcut">Ctrl+C</span>
             </button>
-            <button class="context-menu-item" id="ctx-copy-curl">
+            <button type="button" class="context-menu-item" id="ctx-copy-curl" role="menuitem">
                 <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
+                    aria-hidden="true"
                 >
                     <polyline points="4 17 10 11 4 5"></polyline>
                     <line x1="12" y1="19" x2="20" y2="19"></line>
                 </svg>
                 <span data-i18n="copyCurl">Copiar como cURL</span>
             </button>
-            <div class="context-divider" id="ctx-div-path"></div>
-            <button class="context-menu-item" id="ctx-open-vscode">
+            <div class="context-divider" id="ctx-div-path" role="separator"></div>
+            <button type="button" class="context-menu-item" id="ctx-open-vscode" role="menuitem">
                 <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
+                    aria-hidden="true"
                 >
                     <polyline points="16 18 22 12 16 6"></polyline>
                     <polyline points="8 6 2 12 8 18"></polyline>
                 </svg>
                 <span data-i18n="openInVsCode">Abrir no VS Code</span>
             </button>
-            <button class="context-menu-item" id="ctx-open-terminal">
+            <button type="button" class="context-menu-item" id="ctx-open-terminal" role="menuitem">
                 <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
+                    aria-hidden="true"
                 >
                     <rect x="2" y="4" width="20" height="16" rx="2"></rect>
                     <path d="m7 8 4 4-4 4"></path>
@@ -573,16 +887,17 @@
                 </svg>
                 <span data-i18n="openInTerminal">Abrir no Terminal</span>
             </button>
-            <button class="context-menu-item" id="ctx-open-folder">
+            <button type="button" class="context-menu-item" id="ctx-open-folder" role="menuitem">
                 <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
+                    aria-hidden="true"
                 >
                     <path
                         d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
@@ -590,17 +905,18 @@
                 </svg>
                 <span data-i18n="openFolderContext">Abrir Pasta no Explorer</span>
             </button>
-            <div class="context-divider" id="ctx-div-share"></div>
-            <button class="context-menu-item" id="ctx-share-network">
+            <div class="context-divider" id="ctx-div-share" role="separator"></div>
+            <button type="button" class="context-menu-item" id="ctx-share-network" role="menuitem">
                 <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
+                    aria-hidden="true"
                 >
                     <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
                     <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
@@ -609,33 +925,61 @@
                 </svg>
                 <span data-i18n="shareNetwork">Compartilhar na Rede (Wi-Fi)</span>
             </button>
-            <div class="context-divider"></div>
-            <button class="context-menu-item" id="ctx-kill-graceful">
+            <div class="context-divider" role="separator"></div>
+            <button type="button" class="context-menu-item" id="ctx-kill-graceful" role="menuitem">
                 <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
+                    aria-hidden="true"
                 >
                     <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
                     <line x1="12" y1="2" x2="12" y2="12"></line>
                 </svg>
                 <span data-i18n="closeGraceful">Fechar suavemente</span>
             </button>
-            <button class="context-menu-item danger" id="ctx-kill-tree">
+            <button
+                type="button"
+                class="context-menu-item danger"
+                id="ctx-kill-pid"
+                role="menuitem"
+            >
                 <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                </svg>
+                <span id="ctx-kill-pid-label" data-i18n="stopProcess">Forçar encerramento</span>
+            </button>
+            <button
+                type="button"
+                class="context-menu-item danger"
+                id="ctx-kill-tree"
+                role="menuitem"
+            >
+                <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
                 >
                     <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
                     <polyline points="2 17 12 22 22 17"></polyline>
@@ -643,33 +987,22 @@
                 </svg>
                 <span data-i18n="killTree">Encerrar Árvore de Processos</span>
             </button>
-            <button class="context-menu-item danger" id="ctx-kill-pid">
+            <button
+                type="button"
+                class="context-menu-item danger"
+                id="ctx-kill-admin"
+                role="menuitem"
+            >
                 <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    stroke-width="1.75"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                >
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="15" y1="9" x2="9" y2="15"></line>
-                    <line x1="9" y1="9" x2="15" y2="15"></line>
-                </svg>
-                <span data-i18n="stopProcess">Parar Processo</span>
-            </button>
-            <button class="context-menu-item danger" id="ctx-kill-admin">
-                <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
+                    aria-hidden="true"
                 >
                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                 </svg>
@@ -678,20 +1011,57 @@
         </div>
 
         <!-- Modal Compartilhar na Rede Local (Wi-Fi / QR Code) -->
-        <div id="share-modal" class="modal-overlay hidden">
+        <div
+            id="share-modal"
+            class="modal-overlay hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="share-modal-title"
+        >
             <div class="modal-content share-modal-card">
                 <div class="share-header">
-                    <h3 class="share-title" data-i18n="shareNetworkTitle">
+                    <h3 class="share-title" id="share-modal-title" data-i18n="shareNetworkTitle">
                         Compartilhar no Celular / Wi-Fi
                     </h3>
-                    <button id="close-share" class="status-close-btn" title="Fechar">×</button>
+                    <button
+                        id="close-share"
+                        type="button"
+                        class="modal-close-btn inline"
+                        title="Fechar (Esc)"
+                        aria-label="Fechar modal Compartilhar"
+                    >
+                        <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            aria-hidden="true"
+                        >
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
                 </div>
                 <p class="share-desc" data-i18n="shareNetworkDesc">
-                    Acesse pelo celular ou outros dispositivos na mesma rede local:
+                    Acesse pelo celular ou outros dispositivos conectados na mesma rede local:
                 </p>
                 <div class="share-url-container">
-                    <input type="text" id="share-url-input" class="share-url-input" readonly />
-                    <button id="btn-copy-share-url" class="btn-copy-url" data-i18n="copyUrl">
+                    <input
+                        type="text"
+                        id="share-url-input"
+                        class="share-url-input"
+                        aria-label="URL na rede local"
+                        readonly
+                    />
+                    <button
+                        id="btn-copy-share-url"
+                        type="button"
+                        class="btn-copy-url"
+                        data-i18n="copyUrl"
+                    >
                         Copiar URL
                     </button>
                 </div>
@@ -701,6 +1071,7 @@
                 <div id="share-qr-container" class="qr-canvas-box"></div>
             </div>
         </div>
+
         <script src="i18n.js"></script>
         <script src="qrcode.js"></script>
         <script src="process-utils.js"></script>

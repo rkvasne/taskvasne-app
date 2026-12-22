@@ -13,6 +13,22 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-22
+
+### Changed
+
+- **Janela Redimensionável (`540×620`, mín. `480×460`):** ampliada de `410×580` fixa para permitir leitura confortável dos nomes de processos e redimensionamento livre.
+- **Redesign UI/UX e Acessibilidade (Atalho 105 — Lotes 1, 2 e 3):**
+    - Topo enxugado (removido `#status-banner` e contador duplicado no título; segmented control `Todos | Com porta | Sem porta` ao lado da busca).
+    - Grid estrito de 1 linha alinhado (`Processo`, `Porta`, `Consumo`, `Tipo`, `Ações`) com filhos na mesma ordem e 100% ícones SVG monocromáticos (zero emojis).
+    - Feedback moderno: removidos todos os `alert()`/`window.confirm()`, substituídos por sistema de **toasts inline** (`#toast-container`) e **modal de confirmação dark Fluent** (`#confirm-modal`).
+    - Acessibilidade WCAG AA (≥ 4.5:1), `<button>` semânticos, ARIA (`tablist`/`tab`/`dialog`/`menu`), `Escape` + focus trap em todos os modais e `@media (prefers-reduced-motion: reduce)`.
+    - Performance: cache único de `groupProcesses()`, TTL/dedup nos probes HTTP, debounce de 250ms em `ports-changed` e pausa do auto-refresh fora de foco.
+
+### Fixed
+
+- **Unlocker & Menu de Contexto:** corrigidos `.kill-btn` e `.action-btn.secondary` (que cortavam texto em botões com rótulo), confirmação obrigatória para processos de sistema via menu de contexto, checagem de `KillResult.success` no Unlocker e scroll interno no `#context-menu`.
+
 ## [0.3.1] - 2026-12-22
 
 ### Changed

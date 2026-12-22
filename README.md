@@ -7,7 +7,7 @@
 **O gerenciador unificado de processos, portas e pastas presas para Windows 11.**  
 _Controle rápido sobre apps abertos, servidores locais (Node.js, Docker, etc.) e pastas bloqueadas com design moderno._
 
-[![Version](https://img.shields.io/badge/version-0.3.1-blue.svg?style=for-the-badge)](https://github.com/rkvasne/taskvasne/releases)
+[![Version](https://img.shields.io/badge/version-0.3.2-blue.svg?style=for-the-badge)](https://github.com/rkvasne/taskvasne/releases)
 [![Rust](https://img.shields.io/badge/rust-1.77%2B-red.svg?style=for-the-badge)](https://www.rust-lang.org/)
 [![Tauri](https://img.shields.io/badge/tauri-v2-yellow.svg?style=for-the-badge)](https://tauri.app/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg?style=for-the-badge)](https://choosealicense.com/licenses/mit/)
@@ -28,7 +28,7 @@ Taskvasne é um utilitário de bandeja ultra-leve para Windows 11 construído em
 - **Filtros Combináveis (`Todos` / `Com porta` / `Sem porta`)**: Combine recorte de rede com categorias (`Apps`, `Dev`, `Bancos`, `Sistema`), mantendo apps do usuário claramente separados de processos do Windows.
 - **Agrupamento Expansível por Aplicativo**: Subprocessos do mesmo app (ex.: VS Code, Chrome, Antigravity IDE) são agrupados em uma linha com soma de RAM/CPU, contagem e expansão de filhos.
 - **Busca Precisa com Prefixos**: Busca padrão apenas em nome amigável (`FileDescription`), executável, projeto, `:porta` e PID (evitando falsos positivos em `C:\Users\<usuário>`), com prefixos explícitos `path:`, `cmd:`, `pid:` e `:`.
-- **Ordenação, Heatmap e Favoritos Fixados**: Cabeçalhos ordenáveis (`Porta`, `Processo`, `Consumo / PID`, `Tipo`), destaque discreto para consumo alto de RAM/CPU e fixação de apps favoritos no topo (`localStorage`).
+- **Ordenação, Heatmap e Favoritos Fixados**: Cabeçalhos ordenáveis (`Processo`, `Porta`, `Consumo`, `Tipo`), destaque discreto para consumo alto de RAM/CPU e fixação de apps favoritos no topo (`localStorage`).
 - **Encerramento Graceful → Force (`WM_CLOSE`)**: Tenta fechar janelas suavemente antes de forçar o encerramento (`TerminateProcess`), suportando encerramento de grupo ou processo individual.
 - **Menu de Contexto no Windows Explorer**: Ative em 1 clique a opção _"Desbloquear com Taskvasne"_ no menu de contexto de pastas do Explorer (`HKCU`, sem exigir Admin) para inspecionar bloqueios diretamente via `--unlock`.
 
@@ -43,7 +43,7 @@ Taskvasne é um utilitário de bandeja ultra-leve para Windows 11 construído em
 - **Delta Watcher de Sockets (Novo)**: Thread em background em Rust que detecta abertura/fechamento de portas instantaneamente sem depender exclusivamente de polling.
 - **Encerramento de Processos Zumbis (Novo)**: Detecção e eliminação de processos Dev órfãos cujos processos-pai (VS Code, terminal) foram encerrados.
 - **Desbloqueador de Pastas Presas**: Descubra e encerre processos que estão segurando pastas e impedindo renomear ou excluir, via Win32 Restart Manager API e scanner de CWD.
-- **Data Grid Alinhado**: Colunas estritas e alinhadas (`PORTA`, `PROCESSO`, `TIPO`, `PID`, `AÇÃO`) para leitura visual limpa e sem flutuações.
+- **Data Grid Alinhado em 1 Linha**: Colunas estritas (`Processo`, `Porta`, `Consumo`, `Tipo` e ações) em janela redimensionável (`540×620`, mín. `480×460`) com linhas filhas na mesma ordem.
 - **Botão Parar Dev**: Encerramento de todos os servidores de desenvolvimento ativos com um clique ou atalho `Ctrl+Shift+K`.
 - **Motor Nativo Rust**: Varredura direta de sockets TCP em memória via APIs de sistema, sem processos externos lentos.
 - **Ultra Leve**: Consumo mínimo de memória (~20-30 MB de RAM) e binário executável otimizado.
@@ -51,7 +51,7 @@ Taskvasne é um utilitário de bandeja ultra-leve para Windows 11 construído em
 - **Categorização Automática**: Classificação inteligente em **Dev**, **Bancos de Dados**, **Apps** e **Sistema Windows**, com badges visuais e filtros rápidos por pílula.
 - **Identificação Aprofundada**: Exibe o nome do projeto, pasta de trabalho (`cwd`), script em execução e métricas de consumo de memória/CPU.
 - **Segurança Operacional**: Trava de confirmação de segurança para processos críticos do sistema operacional.
-- **Design Impeccable Windows 11**: Interface moderna, compacta, frameless, sem ruídos cromáticos e com suporte a `tabular-nums` nativo.
+- **Design Impeccable Windows 11 & WCAG AA**: Interface frameless redimensionável, ícones SVG monocromáticos uniformes, contraste WCAG AA, toasts inline, modal de confirmação acessível, foco por teclado e `tabular-nums` nativo.
 - **System Tray**: Vive silenciosamente na bandeja do sistema. Um clique para abrir, um clique para fechar.
 - **Internacionalização**: Suporte completo a PT-BR e EN com troca em tempo real.
 - **Modal Sobre**: Janela "Sobre" embutida com informações do aplicativo, links para GitHub, LinkedIn e site oficial.
