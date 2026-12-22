@@ -1,4 +1,27 @@
 #!/bin/sh
+
+# >>> hub:pre-commit-security (gerado por governance:bootstrap; não edite dentro do bloco)
+# Segredo e dependency confusion antes de qualquer outro passo. Sem Node no
+# PATH o bloco não roda e avisa: hook próprio ou de satélite sem Node pode
+# não ter outro passo que aborte, e o pulo não pode ser silencioso.
+HUB_GATE_NODE="$(command -v node 2>/dev/null || true)"
+if [ -z "$HUB_GATE_NODE" ] && [ -f ".agent/hub/system/validators/validator-secret-exposure.js" ]; then
+  echo "AVISO hub:pre-commit-security: Node fora do PATH; gate de segredo e de dependency confusion NÃO rodou neste commit." >&2
+fi
+if [ -n "$HUB_GATE_NODE" ] && [ -f ".agent/hub/system/validators/validator-secret-exposure.js" ]; then
+  if ! "$HUB_GATE_NODE" .agent/hub/system/validators/validator-secret-exposure.js --project .; then
+    echo "ERRO: credencial no stage. Remova o valor e rotacione a credencial se ela for real."
+    exit 1
+  fi
+fi
+if [ -n "$HUB_GATE_NODE" ] && [ -f ".agent/hub/system/validators/validator-script-binaries.js" ]; then
+  if ! "$HUB_GATE_NODE" .agent/hub/system/validators/validator-script-binaries.js --project .; then
+    echo "ERRO: binário de script sem dependência declarada (risco de dependency confusion)."
+    exit 1
+  fi
+fi
+# <<< hub:pre-commit-security
+
 # ============================================
 # HUSKY PRE-COMMIT HOOK - SATELLITE PROJECTS
 # ============================================
@@ -7,7 +30,7 @@
 
 echo "Executando verificações de pré-commit..."
 
-STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACMR)"
+STAGED_FILES="$(git -c core.quotepath=off diff --cached --name-only --diff-filter=ACMRT)"
 STAGED_COUNT="$(printf '%s\n' "$STAGED_FILES" | sed '/^$/d' | wc -l | tr -d ' ')"
 LINT_STAGED_DIRECT_THRESHOLD="${LINT_STAGED_DIRECT_THRESHOLD:-1}"
 
@@ -42,7 +65,7 @@ restage_staged_files() {
 }
 
 # 1. PROTEÇÃO DO HUB (CRÍTICO)
-if git diff --cached --name-only | grep -q "^\.agent/hub/"; then
+if git -c core.quotepath=off diff --cached --name-only --no-renames | grep -q "^\.agent/hub/"; then
   echo ""
   echo "ERRO: VIOLAÇÃO DE HUB DETECTADA!"
   echo ""

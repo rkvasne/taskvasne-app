@@ -1,7 +1,7 @@
 {
     "name": "taskvasne",
-    "version": "0.2.4",
-    "description": "A Windows 11 styled port manager for developers",
+    "version": "0.3.0",
+    "description": "A Windows 11 process, port & folder unlocker tray manager",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/rkvasne/taskvasne.git"
@@ -48,7 +48,8 @@
         "qa:stack": "npm run lint:stack",
         "qa:full": "npm run verify:full && npm run qa:stack",
         "prepare": "husky",
-        "check:runtime": "node .agent/hub/system/validators/validator-node-runtime.js --satellite-local --project ."
+        "check:runtime": "node .agent/hub/system/validators/validator-node-runtime.js --satellite-local --project .",
+        "findings:check": "node .agent/hub/system/scripts/github-findings-check.js"
     },
     "keywords": [
         "tauri",

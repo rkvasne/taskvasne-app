@@ -117,7 +117,23 @@ const translations = {
 
         // Status bar
         monitoringPorts: 'Monitorando {{count}} portas',
-        monitoringPort: 'Monitorando 1 porta'
+        monitoringPort: 'Monitorando 1 porta',
+        monitoringSummary: '{{apps}} apps • {{ports}} portas',
+
+        // Scope & Onda 1/2
+        tabProcesses: 'Processos',
+        filterPortAll: 'Todos',
+        filterWithPort: 'Com porta',
+        filterWithoutPort: 'Sem porta',
+        noPortLabel: 'Sem porta',
+        pinApp: 'Fixar no topo',
+        unpinApp: 'Desafixar',
+        closeGraceful: 'Fechar suavemente',
+        killAllGroup: 'Encerrar grupo ({{count}})',
+        explorerMenuEnable: 'Adicionar "Desbloquear com Taskvasne" ao Explorer',
+        explorerMenuDisable: 'Remover "Desbloquear com Taskvasne" do Explorer',
+        explorerMenuActive: 'Menu do Explorer ativo',
+        explorerMenuInactive: 'Integrar ao Menu do Explorer'
     },
 
     en: {
@@ -221,7 +237,23 @@ const translations = {
 
         // Status bar
         monitoringPorts: 'Monitoring {{count}} ports',
-        monitoringPort: 'Monitoring 1 port'
+        monitoringPort: 'Monitoring 1 port',
+        monitoringSummary: '{{apps}} apps • {{ports}} ports',
+
+        // Scope & Onda 1/2
+        tabProcesses: 'Processes',
+        filterPortAll: 'All',
+        filterWithPort: 'With port',
+        filterWithoutPort: 'No port',
+        noPortLabel: 'No port',
+        pinApp: 'Pin to top',
+        unpinApp: 'Unpin',
+        closeGraceful: 'Close gracefully',
+        killAllGroup: 'End group ({{count}})',
+        explorerMenuEnable: 'Add "Unlock with Taskvasne" to Explorer',
+        explorerMenuDisable: 'Remove "Unlock with Taskvasne" from Explorer',
+        explorerMenuActive: 'Explorer menu active',
+        explorerMenuInactive: 'Add to Explorer Menu'
     }
 };
 

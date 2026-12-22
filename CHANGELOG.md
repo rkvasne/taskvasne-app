@@ -13,6 +13,28 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-22
+
+### Added
+
+- **Gerenciador Unificado de Processos e Portas (`get_processes`):** listagem de todos os processos/apps ativos no Windows (com ou sem porta TCP/UDP aberta), trazendo apps de bandeja e janela junto às portas vinculadas.
+- **Pílulas de Filtro Combináveis:** filtros de rede (`Todos`, `Com porta`, `Sem porta`) combináveis com categorias (`Apps`, `Dev`, `Bancos`, `Sistema`).
+- **Agrupamento Expansível por Aplicativo (`ui/process-utils.js`):** agrupa subprocessos do mesmo app com soma de RAM/CPU, contagem e expansão individual de filhos.
+- **Ordenação, Heatmap e Favoritos Fixados:** cabeçalhos clicáveis, destaque discreto para consumo alto de RAM/CPU e persistência de apps fixados no topo via `localStorage`.
+- **Encerramento Graceful → Force (`kill_process_graceful` / `kill_process_group`):** envia `WM_CLOSE` para janelas visíveis antes de recorrer a `TerminateProcess`, executando fora da main thread (`spawn_blocking`).
+- **Integração no Menu de Contexto do Windows Explorer:** comandos `register_context_menu` / `unregister_context_menu` (`HKCU`, sem Admin) e argumento CLI `--unlock <caminho>` abrindo diretamente a aba Desbloquear Pasta.
+
+### Changed
+
+- **Busca Precisa e Nomeação Amigável (`win_version`):** busca padrão restrita a nome amigável (`FileDescription`), executável, projeto, `:porta` e PID (com prefixos explícitos `path:`, `cmd:`, `pid:`), eliminando falsos positivos no caminho de perfil (`C:\Users\<usuário>`).
+- **Runtime e Governança:** piso de Node.js atualizado para `>=22.0.0` e governança sincronizada com Agents Hub `v0.14.3` (pre-commit security gate e `core.quotepath=off`).
+
+### Fixed
+
+- **Extração de Nome de Pasta (`extract_folder_name`):** ignora pastas de perfil de usuário (`Users\<usuário>`, `AppData`, `Programs`) para não exibir o nome do usuário como título de processo.
+- **Segurança e CSP (`ui/index.html`, `ui/renderer.js`, `src-tauri/src/lib.rs`):** liberados `img-src 'self' data:` e `connect-src 'self' http://localhost:*` na CSP, sanitização de mensagens de erro e `iconBase64` na UI, e passagem segura de argumentos em `open_in_vscode`.
+- **Classificação e Ordenação:** apps de usuário com `CWD` em `System32` não são mais rebaixados para `system` quando `exe_path` existe; ordenação decrescente por porta mantém processos sem porta no final.
+
 ## [0.2.4] - 2026-10-10
 
 ### Changed

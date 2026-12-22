@@ -1,8 +1,9 @@
-/* global AbortController, fetch, clearTimeout, navigator, performance */
+/* global AbortController, fetch, clearTimeout, navigator, performance, localStorage */
 
 // Configuration Constants
 const AUTO_REFRESH_INTERVAL = 5000; // 5 seconds - sync with README documentation
 const ANIMATION_DURATION = 300; // 300ms - sync with CSS transition duration
+const PINNED_STORAGE_KEY = 'taskvasne_pinned_apps';
 
 const listElement = document.getElementById('port-list');
 const refreshBtn = document.getElementById('refresh');
@@ -12,7 +13,9 @@ const aboutModal = document.getElementById('about-modal');
 const closeAboutBtn = document.getElementById('close-about');
 const statusBanner = document.getElementById('status-banner');
 const closeStatusBtn = document.getElementById('close-status');
+const portStateFilters = document.getElementById('port-state-filters');
 const categoryFilters = document.getElementById('category-filters');
+const tableHeader = document.getElementById('table-header');
 const searchInput = document.getElementById('search-input');
 const clearSearchBtn = document.getElementById('clear-search');
 const btnKillDev = document.getElementById('btn-kill-dev');
@@ -31,17 +34,69 @@ const unlockerActionBar = document.getElementById('unlocker-action-bar');
 const unlockerStatusMsg = document.getElementById('unlocker-status-msg');
 const btnReleaseAll = document.getElementById('btn-release-all');
 const lockedListElement = document.getElementById('locked-list');
+const btnToggleExplorerMenu = document.getElementById('btn-toggle-explorer-menu');
+const explorerMenuLabel = document.getElementById('explorer-menu-label');
 const statusBarSummary = document.getElementById('status-bar-summary');
 const statusTcpCount = document.getElementById('status-tcp-count');
 const statusUdpCount = document.getElementById('status-udp-count');
 
-let allPorts = [];
+let allProcesses = [];
+let activePortFilter = 'all';
 let activeCategory = 'all';
 let searchQuery = '';
+let sortBy = 'smart';
+let sortDir = 'desc';
 let currentLockedPath = '';
 let currentLockedProcesses = [];
+let explorerMenuRegistered = false;
+
+const expandedGroups = new Set();
 const healthStatusCache = new Map();
 const latencyHistoryMap = new Map();
+
+function loadPinnedApps() {
+    try {
+        const raw = localStorage.getItem(PINNED_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+        return new Set();
+    }
+}
+
+function savePinnedApps(set) {
+    try {
+        localStorage.setItem(PINNED_STORAGE_KEY, JSON.stringify([...set]));
+    } catch {
+        // Ignore storage quota errors
+    }
+}
+
+const pinnedApps = loadPinnedApps();
+
+function togglePinApp(groupKey) {
+    if (!groupKey) return;
+    if (pinnedApps.has(groupKey)) {
+        pinnedApps.delete(groupKey);
+    } else {
+        pinnedApps.add(groupKey);
+    }
+    savePinnedApps(pinnedApps);
+    renderFilteredProcesses();
+}
+
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function isSafeDataImage(src) {
+    return typeof src === 'string' && /^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(src);
+}
 
 // Auto-hide status banner after 6 seconds
 if (statusBanner) {
@@ -59,22 +114,42 @@ if (statusBanner) {
     }
 }
 
+function switchTab(target) {
+    if (!mainTabs) return;
+    mainTabs.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === target);
+    });
+
+    if (target === 'ports-view') {
+        portsView.classList.remove('hidden');
+        unlockerView.classList.add('hidden');
+    } else if (target === 'unlocker-view') {
+        portsView.classList.add('hidden');
+        unlockerView.classList.remove('hidden');
+        if (unlockerPathInput) unlockerPathInput.focus();
+    }
+}
+
 // Tab navigation
 if (mainTabs) {
     mainTabs.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            const target = btn.dataset.tab;
-            mainTabs.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            switchTab(btn.dataset.tab);
+        });
+    });
+}
 
-            if (target === 'ports-view') {
-                portsView.classList.remove('hidden');
-                unlockerView.classList.add('hidden');
-            } else if (target === 'unlocker-view') {
-                portsView.classList.add('hidden');
-                unlockerView.classList.remove('hidden');
-                if (unlockerPathInput) unlockerPathInput.focus();
-            }
+// Port state filter pills (Todos | Com porta | Sem porta)
+if (portStateFilters) {
+    portStateFilters.querySelectorAll('.port-filter-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+            portStateFilters
+                .querySelectorAll('.port-filter-pill')
+                .forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            activePortFilter = pill.dataset.portFilter || 'all';
+            updateFilterCounts(allProcesses);
+            renderFilteredProcesses();
         });
     });
 }
@@ -88,7 +163,7 @@ if (categoryFilters) {
                 .forEach(p => p.classList.remove('active'));
             pill.classList.add('active');
             activeCategory = pill.dataset.category || 'all';
-            renderFilteredPorts();
+            renderFilteredProcesses();
         });
     });
 
@@ -104,18 +179,47 @@ if (categoryFilters) {
     );
 }
 
+// Sortable table headers
+function updateSortIndicators() {
+    if (!tableHeader) return;
+    tableHeader.querySelectorAll('.th-col.sortable').forEach(col => {
+        const key = col.dataset.sort;
+        const arrow = col.querySelector('.sort-arrow');
+        if (key === sortBy) {
+            col.classList.add('sorted');
+            if (arrow) arrow.textContent = sortDir === 'asc' ? '▲' : '▼';
+        } else {
+            col.classList.remove('sorted');
+            if (arrow) arrow.textContent = '';
+        }
+    });
+}
+
+if (tableHeader) {
+    tableHeader.querySelectorAll('.th-col.sortable').forEach(col => {
+        col.addEventListener('click', () => {
+            const key = col.dataset.sort;
+            if (!key) return;
+            if (sortBy === key) {
+                sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortBy = key;
+                sortDir = key === 'name' || key === 'port' ? 'asc' : 'desc';
+            }
+            updateSortIndicators();
+            renderFilteredProcesses();
+        });
+    });
+}
+
 // Search input handling
 if (searchInput) {
     searchInput.addEventListener('input', () => {
-        searchQuery = searchInput.value.trim().toLowerCase();
+        searchQuery = searchInput.value.trim();
         if (clearSearchBtn) {
-            if (searchQuery.length > 0) {
-                clearSearchBtn.classList.remove('hidden');
-            } else {
-                clearSearchBtn.classList.add('hidden');
-            }
+            clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
         }
-        renderFilteredPorts();
+        renderFilteredProcesses();
     });
 
     searchInput.addEventListener('keydown', e => {
@@ -123,7 +227,7 @@ if (searchInput) {
             searchInput.value = '';
             searchQuery = '';
             if (clearSearchBtn) clearSearchBtn.classList.add('hidden');
-            renderFilteredPorts();
+            renderFilteredProcesses();
         }
     });
 }
@@ -136,15 +240,17 @@ if (clearSearchBtn) {
         }
         searchQuery = '';
         clearSearchBtn.classList.add('hidden');
-        renderFilteredPorts();
+        renderFilteredProcesses();
     });
 }
 
 // Kill All Dev button
 if (btnKillDev) {
     btnKillDev.addEventListener('click', async () => {
-        const devPorts = allPorts.filter(p => (p.Category || '').toLowerCase() === 'dev');
-        const count = new Set(devPorts.map(p => p.PID)).size;
+        const devProcs = allProcesses.filter(
+            p => p.HasPort && (p.Category || '').toLowerCase() === 'dev'
+        );
+        const count = new Set(devProcs.map(p => p.PID)).size;
         if (count === 0) return;
 
         const confirmed = window.confirm(window.i18n.t('killAllDevConfirm', { count }));
@@ -153,7 +259,7 @@ if (btnKillDev) {
         btnKillDev.disabled = true;
         try {
             await tauriInvoke('kill_all_dev');
-            await loadPorts();
+            await loadProcesses();
         } catch (e) {
             alert(`Erro ao parar processos dev: ${e}`);
         } finally {
@@ -165,10 +271,10 @@ if (btnKillDev) {
 // Kill Orphans (Zombies) button
 if (btnKillOrphans) {
     btnKillOrphans.addEventListener('click', async () => {
-        const orphanPorts = allPorts.filter(
-            p => p.IsOrphan && (p.Category || '').toLowerCase() === 'dev'
+        const orphanProcs = allProcesses.filter(
+            p => p.HasPort && p.IsOrphan && (p.Category || '').toLowerCase() === 'dev'
         );
-        const count = new Set(orphanPorts.map(p => p.PID)).size;
+        const count = new Set(orphanProcs.map(p => p.PID)).size;
         if (count === 0) return;
 
         const confirmed = window.confirm(window.i18n.t('killOrphansConfirm', { count }));
@@ -178,10 +284,10 @@ if (btnKillOrphans) {
         try {
             const res = await tauriInvoke('kill_all_orphans');
             if (res && res.success) {
-                await loadPorts();
+                await loadProcesses();
             } else {
                 alert(`Aviso ao limpar zumbis: ${res?.error || 'Erro desconhecido'}`);
-                await loadPorts();
+                await loadProcesses();
             }
         } catch (e) {
             alert(`Erro ao limpar zumbis: ${e}`);
@@ -284,41 +390,68 @@ async function probePort(portNum) {
 }
 
 /**
- * Updates count indicators on category filter pills
- * @param {Array<Object>} ports
+ * Updates count indicators on port-state and category filter pills
+ * @param {Array<Object>} procs
  */
-function updateCategoryCounts(ports) {
+function updateFilterCounts(procs) {
+    const utils = window.ProcessUtils;
+    const allGroups = utils.groupProcesses(procs, pinnedApps);
+    const withPortGroups = utils.groupProcesses(
+        procs.filter(p => p.HasPort),
+        pinnedApps
+    );
+    const withoutPortGroups = utils.groupProcesses(
+        procs.filter(p => !p.HasPort),
+        pinnedApps
+    );
+
+    const setEl = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    };
+
+    setEl('count-port-all', allGroups.length);
+    setEl('count-port-with', withPortGroups.length);
+    setEl('count-port-without', withoutPortGroups.length);
+
+    const scopedByPort = utils.filterProcesses(procs, {
+        portFilter: activePortFilter,
+        category: 'all',
+        query: ''
+    });
+    const scopedGroups = utils.groupProcesses(scopedByPort, pinnedApps);
+
     const counts = {
-        all: ports.length,
+        all: scopedGroups.length,
         dev: 0,
         database: 0,
         app: 0,
         system: 0
     };
 
-    ports.forEach(p => {
-        const cat = p.Category || 'app';
-        if (counts[cat] !== undefined) {
-            counts[cat]++;
+    scopedGroups.forEach(g => {
+        if (counts[g.category] !== undefined) {
+            counts[g.category]++;
         }
     });
 
     Object.keys(counts).forEach(key => {
-        const el = document.getElementById(`count-${key}`);
-        if (el) {
-            el.textContent = counts[key];
-        }
+        setEl(`count-${key}`, counts[key]);
     });
 }
 
 /**
- * Synchronizes port state and purges dead ports from health and latency caches
- * to prevent memory leaks during long-running sessions.
- * @param {Array<Object>} newPorts
+ * Synchronizes process state and purges dead ports from health/latency caches
+ * @param {Array<Object>} newProcesses
  */
-function syncPortsState(newPorts) {
-    allPorts = newPorts || [];
-    const currentPortSet = new Set(allPorts.map(p => p.LocalPort));
+function syncProcessesState(newProcesses) {
+    allProcesses = newProcesses || [];
+    const currentPortSet = new Set();
+    for (const proc of allProcesses) {
+        for (const b of window.ProcessUtils.getProcessPorts(proc)) {
+            currentPortSet.add(b.LocalPort);
+        }
+    }
     for (const key of healthStatusCache.keys()) {
         if (!currentPortSet.has(key)) {
             healthStatusCache.delete(key);
@@ -329,17 +462,16 @@ function syncPortsState(newPorts) {
             latencyHistoryMap.delete(key);
         }
     }
-    updateCategoryCounts(allPorts);
-    renderFilteredPorts();
+    updateFilterCounts(allProcesses);
+    renderFilteredProcesses();
 }
 
 /**
- * Loads and displays the list of active ports
- * Shows skeleton loading state only if list is empty
+ * Loads and displays all active processes (with and without open ports)
  * @async
  * @returns {Promise<void>}
  */
-async function loadPorts() {
+async function loadProcesses() {
     if (listElement.children.length === 0) {
         listElement.innerHTML = `
             <div class="skeleton-card"><div class="skeleton-badge"></div><div class="skeleton-lines"><div class="skeleton-line" style="width: 60%;"></div><div class="skeleton-line" style="width: 40%;"></div></div></div>
@@ -349,105 +481,135 @@ async function loadPorts() {
     }
 
     try {
-        const ports = await tauriInvoke('get_ports');
-        syncPortsState(ports);
+        const processes = await tauriInvoke('get_processes');
+        syncProcessesState(processes);
     } catch (error) {
-        listElement.innerHTML = `<div class="empty-state">${window.i18n.t('loadingError')}: ${error}</div>`;
+        listElement.innerHTML = `<div class="empty-state">${escapeHtml(window.i18n.t('loadingError'))}: ${escapeHtml(error)}</div>`;
     }
 }
 
 /**
- * Filters allPorts by activeCategory and searchQuery, then renders
+ * Filters, groups, and sorts allProcesses, then renders
  */
-function renderFilteredPorts() {
-    let filtered = allPorts;
+function renderFilteredProcesses() {
+    const utils = window.ProcessUtils;
+    const filtered = utils.filterProcesses(allProcesses, {
+        portFilter: activePortFilter,
+        category: activeCategory,
+        query: searchQuery
+    });
+    const groups = utils.groupProcesses(filtered, pinnedApps);
+    const sorted = utils.sortProcessGroups(groups, sortBy, sortDir);
+    renderProcessGroups(sorted);
+}
 
-    if (activeCategory !== 'all') {
-        filtered = filtered.filter(p => (p.Category || 'app') === activeCategory);
-    }
+function formatMetrics(memoryMb, cpuUsage) {
+    const memFormatted =
+        memoryMb && memoryMb >= 1024
+            ? `${(memoryMb / 1024).toFixed(1)} GB`
+            : memoryMb && memoryMb > 0
+              ? `${memoryMb} MB`
+              : null;
+    const cpuText = cpuUsage && cpuUsage > 0.5 ? `${cpuUsage.toFixed(1)}%` : null;
+    return [memFormatted, cpuText].filter(Boolean).join(' • ');
+}
 
-    if (searchQuery) {
-        const cleanQuery = searchQuery.startsWith(':') ? searchQuery.slice(1) : searchQuery;
-        filtered = filtered.filter(p => {
-            const portStr = String(p.LocalPort);
-            const portMatch = portStr.includes(cleanQuery) || `:${portStr}`.includes(searchQuery);
-            const nameMatch = (p.ProcessName || '').toLowerCase().includes(searchQuery);
-            const projMatch = (p.ProjectName || '').toLowerCase().includes(searchQuery);
-            const detailsMatch = (p.Details || '').toLowerCase().includes(searchQuery);
-            const cmdMatch = (p.CommandLine || '').toLowerCase().includes(searchQuery);
-            const cwdMatch = (p.Cwd || '').toLowerCase().includes(searchQuery);
-            return portMatch || nameMatch || projMatch || detailsMatch || cmdMatch || cwdMatch;
-        });
-    }
-
-    renderPorts(filtered);
+function attachPortProbe(item, portNum) {
+    probePort(portNum).then(health => {
+        const dot = item.querySelector(`[data-health-port="${portNum}"]`);
+        const latencyBadge = item.querySelector(`[data-latency-port="${portNum}"]`);
+        const sparklineSpan = item.querySelector(`[data-sparkline-port="${portNum}"]`);
+        if (dot) {
+            dot.className = `health-dot ${health.status}`;
+            dot.title =
+                health.status === 'online'
+                    ? `Servidor HTTP respondendo (${health.statusText}, ${health.rtt}ms)`
+                    : 'Porta aberta (sem resposta HTTP direta)';
+        }
+        if (latencyBadge && health.status === 'online' && health.rtt !== null) {
+            latencyBadge.textContent = `${health.rtt}ms`;
+            const speedClass = health.rtt < 50 ? 'fast' : health.rtt < 150 ? 'med' : 'slow';
+            latencyBadge.className = `latency-badge ${speedClass}`;
+            latencyBadge.title = `Tempo de resposta RTT: ${health.rtt}ms (${health.statusText})`;
+        }
+        if (sparklineSpan && health.history) {
+            sparklineSpan.innerHTML = generateSparklineSvg(health.history);
+        }
+    });
 }
 
 /**
- * Renders the ports list in the UI
- * @param {Array<Object>} ports - Array of port objects
- * @returns {void}
+ * Renders grouped processes in the UI
+ * @param {Array<Object>} groups
  */
-function renderPorts(ports) {
+function renderProcessGroups(groups) {
+    const utils = window.ProcessUtils;
+    const totalGroups = utils.groupProcesses(allProcesses, pinnedApps).length;
+
+    // Count unique TCP and UDP ports across allProcesses
+    const tcpSet = new Set();
+    const udpSet = new Set();
+    for (const p of allProcesses) {
+        for (const b of utils.getProcessPorts(p)) {
+            if ((b.Protocol || 'TCP').toUpperCase() === 'UDP') {
+                udpSet.add(b.LocalPort);
+            } else {
+                tcpSet.add(b.LocalPort);
+            }
+        }
+    }
+    const totalPortsCount = tcpSet.size + udpSet.size;
+
     const headerTitle = document.querySelector('.header .title');
     if (headerTitle) {
-        const badgeCount = searchQuery
-            ? `${ports.length}/${allPorts.length}`
-            : `${allPorts.length}`;
-        headerTitle.innerHTML = `Taskvasne <span class="active-count-badge" title="Portas ativas">${badgeCount}</span>`;
+        const isFiltered = searchQuery || activeCategory !== 'all' || activePortFilter !== 'all';
+        const badgeCount = isFiltered ? `${groups.length}/${totalGroups}` : `${totalGroups}`;
+        headerTitle.innerHTML = `Taskvasne <span class="active-count-badge" title="Apps monitorados">${badgeCount}</span>`;
     }
 
     if (tabPortsCount) {
-        tabPortsCount.textContent = allPorts.length;
+        tabPortsCount.textContent = totalGroups;
     }
 
-    // Atualiza Barra de Status do Rodapé
     if (statusBarSummary) {
-        const total = allPorts.length;
-        const countKey = total === 1 ? 'monitoringPort' : 'monitoringPorts';
-        statusBarSummary.textContent = window.i18n.t(countKey, { count: total });
+        statusBarSummary.textContent = window.i18n.t('monitoringSummary', {
+            apps: totalGroups,
+            ports: totalPortsCount
+        });
     }
     if (statusTcpCount) {
-        const tcpTotal = allPorts.filter(p => (p.Protocol || 'TCP').toUpperCase() === 'TCP').length;
-        statusTcpCount.textContent = `TCP: ${tcpTotal}`;
+        statusTcpCount.textContent = `TCP: ${tcpSet.size}`;
     }
     if (statusUdpCount) {
-        const udpTotal = allPorts.filter(p => (p.Protocol || '').toUpperCase() === 'UDP').length;
-        statusUdpCount.textContent = `UDP: ${udpTotal}`;
+        statusUdpCount.textContent = `UDP: ${udpSet.size}`;
     }
 
     // Atualiza botão Kill All Dev
-    const devProcesses = allPorts.filter(p => (p.Category || '').toLowerCase() === 'dev');
+    const devProcesses = allProcesses.filter(
+        p => p.HasPort && (p.Category || '').toLowerCase() === 'dev'
+    );
     const devUniquePids = new Set(devProcesses.map(p => p.PID));
     if (btnKillDev && devCountLabel) {
         devCountLabel.textContent = devUniquePids.size;
-        if (devUniquePids.size > 0) {
-            btnKillDev.classList.remove('hidden');
-        } else {
-            btnKillDev.classList.add('hidden');
-        }
+        btnKillDev.classList.toggle('hidden', devUniquePids.size === 0);
     }
 
     // Atualiza botão Kill Orphans (Zumbis)
-    const orphanProcesses = allPorts.filter(
-        p => p.IsOrphan && (p.Category || '').toLowerCase() === 'dev'
+    const orphanProcesses = allProcesses.filter(
+        p => p.HasPort && p.IsOrphan && (p.Category || '').toLowerCase() === 'dev'
     );
     const orphanUniquePids = new Set(orphanProcesses.map(p => p.PID));
     if (btnKillOrphans && orphanCountLabel) {
         orphanCountLabel.textContent = orphanUniquePids.size;
-        if (orphanUniquePids.size > 0) {
-            btnKillOrphans.classList.remove('hidden');
-        } else {
-            btnKillOrphans.classList.add('hidden');
-        }
+        btnKillOrphans.classList.toggle('hidden', orphanUniquePids.size === 0);
     }
 
-    if (!ports || ports.length === 0) {
+    if (!groups || groups.length === 0) {
         let emptyMsg = window.i18n.t('noPortsFound');
         if (searchQuery) {
-            emptyMsg = `Nenhum processo encontrado para "${searchQuery}".`;
-        } else if (activeCategory !== 'all') {
-            emptyMsg = `Nenhum processo na categoria "${activeCategory}".`;
+            emptyMsg = `Nenhum processo encontrado para "${escapeHtml(searchQuery)}".`;
+        } else if (activePortFilter !== 'all' || activeCategory !== 'all') {
+            emptyMsg = 'Nenhum processo corresponde aos filtros selecionados.';
         }
         listElement.innerHTML = `
             <div class="empty-state">
@@ -466,169 +628,209 @@ function renderPorts(ports) {
     const categoryLabels = {
         dev: { label: 'Dev', class: 'cat-dev', desc: 'Ambiente de desenvolvimento' },
         database: { label: 'Banco', class: 'cat-database', desc: 'Banco de dados' },
-        app: { label: 'App', class: 'cat-app', desc: 'Aplicativo' },
+        app: { label: 'App', class: 'cat-app', desc: 'Aplicativo do usuário' },
         system: { label: 'Sistema', class: 'cat-system', desc: 'Sistema Windows' }
     };
 
-    ports.forEach(port => {
+    groups.forEach(group => {
+        const isMulti = group.children.length > 1;
+        const isExpanded = isMulti && expandedGroups.has(group.key);
+        const catInfo = categoryLabels[group.category] || categoryLabels.app;
+        const heatLevel = utils.getResourceHeatLevel(group.totalMemoryMb, group.totalCpuUsage);
+        const heatClass =
+            heatLevel === 'high' ? 'heat-high' : heatLevel === 'med' ? 'heat-med' : '';
+        const metricSummary = formatMetrics(group.totalMemoryMb, group.totalCpuUsage);
+        const primaryProc = group.children[0];
+
         const item = document.createElement('div');
-        item.className = 'port-item';
+        item.className = `port-item${group.isPinned ? ' is-pinned' : ''}`;
 
-        let mainTitle = port.ProjectName || port.ProcessName || window.i18n.t('unknown');
-        if (mainTitle.startsWith('Microsoft Visual Studio Code')) {
-            mainTitle = 'Visual Studio Code';
-        }
-        const detailsText = port.Details || '';
-        const catInfo = categoryLabels[port.Category] || categoryLabels.app;
-
-        const isOrphanDev = port.IsOrphan && (port.Category || '').toLowerCase() === 'dev';
-        const orphanTag = isOrphanDev
+        const orphanTag = group.isOrphan
             ? `<span class="orphan-badge" title="Processo abandonado (processo pai fechado)">👻 ${window.i18n.t('orphanBadge')}</span>`
             : '';
 
-        const memFormatted =
-            port.MemoryMb && port.MemoryMb > 1024
-                ? `${(port.MemoryMb / 1024).toFixed(1)} GB`
-                : port.MemoryMb && port.MemoryMb > 0
-                  ? `${port.MemoryMb} MB`
-                  : null;
-        const cpuText =
-            port.CpuUsage && port.CpuUsage > 0.5 ? `${port.CpuUsage.toFixed(1)}% CPU` : null;
-        const metricSummary = [memFormatted, cpuText].filter(Boolean).join(' • ');
-
         let ioTooltip = '';
-        if (
-            (port.DiskReadKb && port.DiskReadKb > 0) ||
-            (port.DiskWrittenKb && port.DiskWrittenKb > 0)
-        ) {
-            ioTooltip = `I/O: ${port.DiskReadKb || 0} KB Lidos / ${port.DiskWrittenKb || 0} KB Escritos`;
+        if (group.totalDiskReadKb > 0 || group.totalDiskWrittenKb > 0) {
+            ioTooltip = `I/O: ${group.totalDiskReadKb} KB Lidos / ${group.totalDiskWrittenKb} KB Escritos`;
         }
 
+        const portsSummary = group.hasPort
+            ? group.ports.map(b => `:${b.LocalPort} (${b.Protocol})`).join(', ')
+            : window.i18n.t('noPortLabel');
+
         const tooltipLines = [
-            `Porta :${port.LocalPort} | PID: ${port.PID}`,
-            isOrphanDev ? '⚠️ Processo Órfão / Zumbi de Desenvolvimento' : '',
+            `${group.displayName}${isMulti ? ` (${group.children.length} processos)` : ` | PID: ${primaryProc.PID}`}`,
+            `Portas: ${portsSummary}`,
+            group.isOrphan ? '⚠️ Processo Órfão / Zumbi de Desenvolvimento' : '',
             `Categoria: ${catInfo.label} (${catInfo.desc})`,
-            `Processo: ${port.ProcessName}${port.ProjectName ? ` (${port.ProjectName})` : ''}`,
+            `Executável: ${group.processName}`,
             metricSummary ? `Consumo: ${metricSummary}` : '',
             ioTooltip,
-            port.Cwd ? `Pasta: ${port.Cwd}` : '',
-            detailsText,
-            port.CommandLine ? `Comando: ${port.CommandLine}` : ''
+            group.cwd ? `Pasta: ${group.cwd}` : '',
+            group.exePath ? `Binário: ${group.exePath}` : ''
         ]
             .filter(Boolean)
             .join('\n');
 
         item.title = tooltipLines;
 
-        item.innerHTML = `
-      <div class="col-port" title="Clique para copiar URL (http://localhost:${port.LocalPort})">
-        <span class="health-dot unknown" id="health-${port.LocalPort}"></span>
-        <span class="port-number">:${port.LocalPort}</span>
-        <span class="protocol-badge ${(port.Protocol || 'TCP').toLowerCase()}">${port.Protocol || 'TCP'}</span>
-        <span class="latency-badge hidden" id="latency-${port.LocalPort}"></span>
-        <span class="sparkline-container" id="sparkline-${port.LocalPort}"></span>
-      </div>
-      <div class="col-process" title="${mainTitle}">
-        ${port.IconBase64 ? `<img class="process-icon" src="${port.IconBase64}" alt="" onerror="this.style.display='none'" />` : ''}
-        <span class="process-name">${mainTitle}</span>
-        ${orphanTag}
-      </div>
-      <div class="col-metrics" title="PID: ${port.PID}${metricSummary ? `\nConsumo: ${metricSummary}` : ''}">
-        <span class="metrics-val">${metricSummary || `PID ${port.PID}`}</span>
-      </div>
-      <div class="col-category">
-        <span class="category-pill ${catInfo.class}" title="${catInfo.desc}">${catInfo.label}</span>
-      </div>
-      <div class="col-actions actions">
-      </div>
-    `;
+        const cachedHealth = group.hasPort ? healthStatusCache.get(group.primaryPort) : null;
+        const dotClass = cachedHealth ? `health-dot ${cachedHealth.status}` : 'health-dot unknown';
+        const hasRtt =
+            cachedHealth && cachedHealth.status === 'online' && cachedHealth.rtt !== null;
+        const speedClass = hasRtt
+            ? cachedHealth.rtt < 50
+                ? 'fast'
+                : cachedHealth.rtt < 150
+                  ? 'med'
+                  : 'slow'
+            : '';
+        const latencyHtml = hasRtt
+            ? `<span class="latency-badge ${speedClass}" data-latency-port="${group.primaryPort}">${cachedHealth.rtt}ms</span>`
+            : `<span class="latency-badge hidden" data-latency-port="${group.primaryPort}"></span>`;
+        const sparkHtml =
+            cachedHealth && cachedHealth.history ? generateSparklineSvg(cachedHealth.history) : '';
 
-        // Context menu com clique com o botão direito
+        const portCellHtml = group.hasPort
+            ? `
+                <span class="${dotClass}" data-health-port="${group.primaryPort}"></span>
+                <span class="port-number">:${group.primaryPort}</span>
+                <span class="protocol-badge ${(group.primaryProtocol || 'TCP').toLowerCase()}">${group.primaryProtocol || 'TCP'}</span>
+                ${group.ports.length > 1 ? `<span class="extra-ports-badge" title="${escapeHtml(portsSummary)}">+${group.ports.length - 1}</span>` : ''}
+                ${latencyHtml}
+                <span class="sparkline-container" data-sparkline-port="${group.primaryPort}">${sparkHtml}</span>
+            `
+            : `<span class="no-port-badge">${window.i18n.t('noPortLabel')}</span>`;
+
+        const chevronHtml = isMulti
+            ? `<button class="group-chevron${isExpanded ? ' expanded' : ''}" title="Expandir/recolher subprocessos">▶</button>`
+            : '';
+
+        const countBadgeHtml = isMulti
+            ? `<span class="group-count-badge" title="${group.children.length} processos agrupados">${group.children.length}</span>`
+            : '';
+
+        const pinHtml = group.isPinned ? `<span class="pin-indicator" title="Fixado">★</span>` : '';
+
+        item.innerHTML = `
+          <div class="col-port" title="${group.hasPort ? `Clique para copiar URL (http://localhost:${group.primaryPort})` : 'Sem porta de rede aberta'}">
+            ${portCellHtml}
+          </div>
+          <div class="col-process" title="${escapeHtml(group.displayName)}">
+            ${chevronHtml}
+            ${pinHtml}
+            ${isSafeDataImage(group.iconBase64) ? `<img class="process-icon" src="${group.iconBase64}" alt="" onerror="this.style.display='none'" />` : ''}
+            <span class="process-name">${escapeHtml(group.displayName)}</span>
+            ${countBadgeHtml}
+            ${orphanTag}
+          </div>
+          <div class="col-metrics" title="${isMulti ? `${group.children.length} PIDs` : `PID: ${primaryProc.PID}`}${metricSummary ? `\nConsumo: ${metricSummary}` : ''}">
+            <span class="metrics-val ${heatClass}">${metricSummary || `PID ${primaryProc.PID}`}</span>
+          </div>
+          <div class="col-category">
+            <span class="category-pill ${catInfo.class}" title="${catInfo.desc}">${catInfo.label}</span>
+          </div>
+          <div class="col-actions actions"></div>
+        `;
+
+        const ctxTarget = buildContextTargetFromGroup(group);
+
+        // Right-click context menu
         item.addEventListener('contextmenu', e => {
             e.preventDefault();
             e.stopPropagation();
-            openContextMenu(port, e.clientX, e.clientY);
+            openContextMenu(ctxTarget, e.clientX, e.clientY);
         });
 
-        // Copiar URL ao clicar na porta
+        // Port copy click
         const portCol = item.querySelector('.col-port');
-        portCol.onclick = e => {
+        if (group.hasPort && portCol) {
+            portCol.style.cursor = 'pointer';
+            portCol.onclick = e => {
+                e.stopPropagation();
+                navigator.clipboard
+                    .writeText(`http://localhost:${group.primaryPort}`)
+                    .then(() => {
+                        const spanPort = portCol.querySelector('.port-number');
+                        if (spanPort) {
+                            const orig = spanPort.textContent;
+                            spanPort.textContent = window.i18n.t('copied');
+                            setTimeout(() => {
+                                spanPort.textContent = orig;
+                            }, 1000);
+                        }
+                    })
+                    .catch(() => {});
+            };
+            attachPortProbe(item, group.primaryPort);
+        }
+
+        // Expand/collapse group or open localhost URL
+        const toggleGroupExpand = e => {
             e.stopPropagation();
-            navigator.clipboard
-                .writeText(`http://localhost:${port.LocalPort}`)
-                .then(() => {
-                    const spanPort = portCol.querySelector('.port-number');
-                    if (spanPort) {
-                        const orig = spanPort.textContent;
-                        spanPort.textContent = window.i18n.t('copied');
-                        setTimeout(() => {
-                            spanPort.textContent = orig;
-                        }, 1000);
-                    }
-                })
-                .catch(() => {});
+            if (expandedGroups.has(group.key)) {
+                expandedGroups.delete(group.key);
+            } else {
+                expandedGroups.add(group.key);
+            }
+            renderFilteredProcesses();
         };
 
-        const processName = item.querySelector('.process-name');
-        processName.style.cursor = 'pointer';
-        processName.onclick = e => {
-            e.stopPropagation();
-            tauriInvoke('open_external', { url: `http://localhost:${port.LocalPort}` });
-        };
+        const chevronBtn = item.querySelector('.group-chevron');
+        if (chevronBtn) {
+            chevronBtn.onclick = toggleGroupExpand;
+        }
 
-        // Probe assíncrono de saúde HTTP, latência RTT e sparkline
-        probePort(port.LocalPort).then(health => {
-            const dot = item.querySelector(`#health-${port.LocalPort}`);
-            const latencyBadge = item.querySelector(`#latency-${port.LocalPort}`);
-            const sparklineSpan = item.querySelector(`#sparkline-${port.LocalPort}`);
-            if (dot) {
-                dot.className = `health-dot ${health.status}`;
-                dot.title =
-                    health.status === 'online'
-                        ? `Servidor HTTP respondendo (${health.statusText}, ${health.rtt}ms)`
-                        : 'Porta aberta (sem resposta HTTP direta)';
+        const processNameEl = item.querySelector('.process-name');
+        if (processNameEl) {
+            if (isMulti) {
+                processNameEl.style.cursor = 'pointer';
+                processNameEl.onclick = toggleGroupExpand;
+            } else if (group.hasPort) {
+                processNameEl.style.cursor = 'pointer';
+                processNameEl.onclick = e => {
+                    e.stopPropagation();
+                    tauriInvoke('open_external', {
+                        url: `http://localhost:${group.primaryPort}`
+                    });
+                };
             }
-            if (latencyBadge && health.status === 'online' && health.rtt !== null) {
-                latencyBadge.textContent = `${health.rtt}ms`;
-                const speedClass = health.rtt < 50 ? 'fast' : health.rtt < 150 ? 'med' : 'slow';
-                latencyBadge.className = `latency-badge ${speedClass}`;
-                latencyBadge.title = `Tempo de resposta RTT: ${health.rtt}ms (${health.statusText})`;
-            }
-            if (sparklineSpan && health.history) {
-                sparklineSpan.innerHTML = generateSparklineSvg(health.history);
-            }
-        });
+        }
 
         const actionsContainer = item.querySelector('.actions');
+        const isSystem = group.category === 'system';
 
-        // Botão Stop Process (Minimalista - Icon Only)
+        // Stop / Close button (graceful -> force for apps, confirm for system)
         const killBtn = document.createElement('button');
-        const isSystem = port.Category === 'system';
         killBtn.className = isSystem ? 'kill-btn icon-only system-warning' : 'kill-btn icon-only';
         killBtn.title = isSystem
             ? `⚠️ ${window.i18n.t('systemProcessWarning')}`
-            : `${window.i18n.t('stopProcess')} (${port.ProcessName} - PID ${port.PID})`;
+            : isMulti
+              ? window.i18n.t('killAllGroup', { count: group.pids.length })
+              : `${window.i18n.t('stopProcess')} (${group.processName} - PID ${primaryProc.PID})`;
         killBtn.innerHTML = `
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         `;
-
         killBtn.onclick = e => {
             e.stopPropagation();
             if (isSystem) {
                 const confirmed = window.confirm(
-                    `⚠️ Atenção: ${port.ProcessName} é um processo crítico do Sistema Windows.\n\nFinalizá-lo pode causar encerramento de serviços ou instabilidade no Windows.\n\nDeseja realmente forçar o encerramento?`
+                    `⚠️ Atenção: ${group.displayName} é um processo do Sistema Windows.\n\nFinalizá-lo pode causar instabilidade.\n\nDeseja realmente encerrar?`
                 );
                 if (!confirmed) return;
             }
-            killProcess(port.PID, item);
+            if (isMulti) {
+                killProcessGroup(group.pids, !isSystem, item);
+            } else {
+                killProcess(primaryProc.PID, item, !isSystem);
+            }
         };
-
         actionsContainer.appendChild(killBtn);
 
-        // Botão Mais Ações (Context Menu)
+        // More Actions button
         const moreBtn = document.createElement('button');
         moreBtn.className = 'action-icon-btn';
         moreBtn.title = window.i18n.t('moreActions');
@@ -642,22 +844,142 @@ function renderPorts(ports) {
         moreBtn.onclick = e => {
             e.stopPropagation();
             const rect = moreBtn.getBoundingClientRect();
-            openContextMenu(port, rect.left - 180, rect.bottom + 4);
+            openContextMenu(ctxTarget, rect.left - 180, rect.bottom + 4);
         };
         actionsContainer.appendChild(moreBtn);
 
         listElement.appendChild(item);
+
+        // Render child rows when group is expanded
+        if (isMulti && isExpanded) {
+            const childrenWrap = document.createElement('div');
+            childrenWrap.className = 'group-children';
+
+            group.children.forEach(child => {
+                const childRow = document.createElement('div');
+                childRow.className = 'port-item child-item';
+
+                const childPorts = utils.getProcessPorts(child);
+                const childPrimary = childPorts[0] || null;
+                const childMetric = formatMetrics(child.MemoryMb, child.CpuUsage);
+                const childHeat = utils.getResourceHeatLevel(child.MemoryMb, child.CpuUsage);
+                const childHeatClass =
+                    childHeat === 'high' ? 'heat-high' : childHeat === 'med' ? 'heat-med' : '';
+
+                const childPortHtml = childPrimary
+                    ? `
+                        <span class="port-number">:${childPrimary.LocalPort}</span>
+                        <span class="protocol-badge ${(childPrimary.Protocol || 'TCP').toLowerCase()}">${childPrimary.Protocol || 'TCP'}</span>
+                    `
+                    : `<span class="child-pid-tag">PID ${child.PID}</span>`;
+
+                childRow.innerHTML = `
+                  <div class="col-port">${childPortHtml}</div>
+                  <div class="col-process" title="${escapeHtml(child.CommandLine || child.ProcessName)}">
+                    <span class="process-name">${escapeHtml(child.ProcessName)}</span>
+                    <span class="child-pid-tag">#${child.PID}</span>
+                  </div>
+                  <div class="col-metrics">
+                    <span class="metrics-val ${childHeatClass}">${childMetric || `PID ${child.PID}`}</span>
+                  </div>
+                  <div class="col-category"></div>
+                  <div class="col-actions actions"></div>
+                `;
+
+                const childCtx = buildContextTargetFromProcess(child, group.key);
+                childRow.addEventListener('contextmenu', e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openContextMenu(childCtx, e.clientX, e.clientY);
+                });
+
+                const childActions = childRow.querySelector('.actions');
+                const childKill = document.createElement('button');
+                childKill.className = isSystem
+                    ? 'kill-btn icon-only system-warning'
+                    : 'kill-btn icon-only';
+                childKill.title = `${window.i18n.t('stopProcess')} (PID ${child.PID})`;
+                childKill.innerHTML = `
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                `;
+                childKill.onclick = e => {
+                    e.stopPropagation();
+                    if (isSystem) {
+                        const confirmed = window.confirm(
+                            `⚠️ Encerrar processo do sistema ${child.ProcessName} (PID ${child.PID})?`
+                        );
+                        if (!confirmed) return;
+                    }
+                    killProcess(child.PID, childRow, !isSystem);
+                };
+                childActions.appendChild(childKill);
+
+                const childMore = document.createElement('button');
+                childMore.className = 'action-icon-btn';
+                childMore.title = window.i18n.t('moreActions');
+                childMore.innerHTML = `
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="1.5"></circle>
+                    <circle cx="12" cy="5" r="1.5"></circle>
+                    <circle cx="12" cy="19" r="1.5"></circle>
+                  </svg>
+                `;
+                childMore.onclick = e => {
+                    e.stopPropagation();
+                    const rect = childMore.getBoundingClientRect();
+                    openContextMenu(childCtx, rect.left - 180, rect.bottom + 4);
+                };
+                childActions.appendChild(childMore);
+
+                childrenWrap.appendChild(childRow);
+            });
+
+            listElement.appendChild(childrenWrap);
+        }
     });
 }
 
+function buildContextTargetFromGroup(group) {
+    const primary = group.children[0];
+    return {
+        groupKey: group.key,
+        displayName: group.displayName,
+        ProcessName: group.processName,
+        ProjectName: group.projectName,
+        PID: primary ? primary.PID : 0,
+        pids: group.pids,
+        LocalPort: group.primaryPort,
+        Cwd: group.cwd || group.exePath || null,
+        Category: group.category
+    };
+}
+
+function buildContextTargetFromProcess(proc, groupKey) {
+    const ports = window.ProcessUtils.getProcessPorts(proc);
+    return {
+        groupKey,
+        displayName: proc.DisplayName || proc.ProcessName,
+        ProcessName: proc.ProcessName,
+        ProjectName: proc.ProjectName,
+        PID: proc.PID,
+        pids: [proc.PID],
+        LocalPort: ports[0]?.LocalPort ?? null,
+        Cwd: proc.Cwd || proc.ExePath || null,
+        Category: proc.Category
+    };
+}
+
 /**
- * Kills a process by PID with visual feedback
+ * Kills a single process by PID (tries graceful first when requested, then force, then UAC offer)
  * @async
- * @param {number|string} pid - Process ID to kill
- * @param {HTMLElement} btnElement - Button element that triggered the action
- * @returns {Promise<void>}
+ * @param {number|string} pid
+ * @param {HTMLElement|null} btnElement
+ * @param {boolean} [graceful=false]
  */
-async function killProcess(pid, btnElement) {
+async function killProcess(pid, btnElement = null, graceful = false) {
     let row = null;
     if (btnElement) {
         row = btnElement.closest('.port-item');
@@ -667,11 +989,12 @@ async function killProcess(pid, btnElement) {
     }
 
     try {
-        const result = await tauriInvoke('kill_process', { pid: parseInt(pid, 10) });
+        const cmd = graceful ? 'kill_process_graceful' : 'kill_process';
+        const result = await tauriInvoke(cmd, { pid: parseInt(pid, 10) });
 
         if (result && result.success) {
             setTimeout(() => {
-                loadPorts();
+                loadProcesses();
             }, ANIMATION_DURATION);
         } else {
             if (row) row.classList.remove('removing');
@@ -686,7 +1009,7 @@ async function killProcess(pid, btnElement) {
                 });
                 if (adminRes && adminRes.success) {
                     setTimeout(() => {
-                        loadPorts();
+                        loadProcesses();
                     }, ANIMATION_DURATION);
                 } else {
                     if (row) row.classList.remove('removing');
@@ -702,11 +1025,76 @@ async function killProcess(pid, btnElement) {
     }
 }
 
+async function killProcessGroup(pids, graceful = true, btnElement = null) {
+    const row = btnElement ? btnElement.closest('.port-item') : null;
+    if (row) row.classList.add('removing');
+
+    try {
+        const res = await tauriInvoke('kill_process_group', { pids, graceful });
+        if (res && res.killed_count > 0) {
+            setTimeout(() => {
+                loadProcesses();
+            }, ANIMATION_DURATION);
+        } else {
+            if (row) row.classList.remove('removing');
+            const errMsg = res?.errors?.join('\n') || 'Erro desconhecido';
+            alert(`${window.i18n.t('errorKillingProcess')}:\n${errMsg}`);
+        }
+    } catch (err) {
+        if (row) row.classList.remove('removing');
+        alert(`${window.i18n.t('errorKillingProcess')}: ${err}`);
+    }
+}
+
 window.killProcess = killProcess;
 
 // ==========================================================================
-// Desbloqueador de Pastas (Unlocker Logic)
+// Desbloqueador de Pastas (Unlocker Logic) + Explorer Context Menu
 // ==========================================================================
+
+async function syncExplorerMenuButton() {
+    if (!btnToggleExplorerMenu || !explorerMenuLabel) return;
+    try {
+        explorerMenuRegistered = await tauriInvoke('is_context_menu_registered');
+        btnToggleExplorerMenu.classList.toggle('active', explorerMenuRegistered);
+        explorerMenuLabel.textContent = explorerMenuRegistered
+            ? window.i18n.t('explorerMenuActive')
+            : window.i18n.t('explorerMenuInactive');
+        btnToggleExplorerMenu.title = explorerMenuRegistered
+            ? window.i18n.t('explorerMenuDisable')
+            : window.i18n.t('explorerMenuEnable');
+    } catch {
+        // Ignore outside Tauri
+    }
+}
+
+if (btnToggleExplorerMenu) {
+    btnToggleExplorerMenu.addEventListener('click', async () => {
+        btnToggleExplorerMenu.disabled = true;
+        try {
+            if (explorerMenuRegistered) {
+                await tauriInvoke('unregister_context_menu');
+            } else {
+                await tauriInvoke('register_context_menu');
+            }
+            await syncExplorerMenuButton();
+        } catch (err) {
+            alert(`Erro ao atualizar menu do Explorer: ${err}`);
+        } finally {
+            btnToggleExplorerMenu.disabled = false;
+        }
+    });
+}
+
+function openUnlockerForPath(pathStr) {
+    if (!pathStr) return;
+    switchTab('unlocker-view');
+    if (unlockerPathInput) {
+        unlockerPathInput.value = pathStr.trim();
+        if (clearUnlockerPath) clearUnlockerPath.classList.remove('hidden');
+    }
+    inspectPath(pathStr);
+}
 
 async function inspectPath(pathStr) {
     if (!pathStr || !pathStr.trim()) return;
@@ -723,7 +1111,7 @@ async function inspectPath(pathStr) {
         currentLockedProcesses = result || [];
         renderLockedProcesses(currentLockedProcesses);
     } catch (err) {
-        lockedListElement.innerHTML = `<div class="empty-state">${window.i18n.t('loadingError')}: ${err}</div>`;
+        lockedListElement.innerHTML = `<div class="empty-state">${escapeHtml(window.i18n.t('loadingError'))}: ${escapeHtml(err)}</div>`;
     }
 }
 
@@ -768,13 +1156,13 @@ function renderLockedProcesses(procs) {
         item.innerHTML = `
             <div class="locked-item-info">
                 <div class="locked-item-header">
-                    <span style="font-weight: 600; font-size: 12px;">${p.ProcessName}</span>
+                    <span style="font-weight: 600; font-size: 12px;">${escapeHtml(p.ProcessName)}</span>
                     <span class="lock-type-badge ${lockBadgeClass}">${lockBadgeText}</span>
                     <span class="pid">PID: ${p.PID}</span>
                     ${metricSummary ? `<span class="metric-badge">${metricSummary}</span>` : ''}
                 </div>
-                ${p.Details ? `<div class="locked-item-sub" title="${p.Details}">${p.Details}</div>` : ''}
-                ${p.CommandLine ? `<div class="locked-item-sub" style="opacity: 0.4;" title="${p.CommandLine}">${p.CommandLine}</div>` : ''}
+                ${p.Details ? `<div class="locked-item-sub" title="${escapeHtml(p.Details)}">${escapeHtml(p.Details)}</div>` : ''}
+                ${p.CommandLine ? `<div class="locked-item-sub" style="opacity: 0.4;" title="${escapeHtml(p.CommandLine)}">${escapeHtml(p.CommandLine)}</div>` : ''}
             </div>
             <div class="actions">
                 <button class="kill-btn ${p.IsSystem ? 'system-warning' : ''}" title="${p.IsSystem ? window.i18n.t('systemProcessWarning') : window.i18n.t('stopProcess')}">
@@ -819,11 +1207,7 @@ if (unlockerPathInput) {
 
     unlockerPathInput.addEventListener('input', () => {
         if (clearUnlockerPath) {
-            if (unlockerPathInput.value.length > 0) {
-                clearUnlockerPath.classList.remove('hidden');
-            } else {
-                clearUnlockerPath.classList.add('hidden');
-            }
+            clearUnlockerPath.classList.toggle('hidden', unlockerPathInput.value.length === 0);
         }
     });
 }
@@ -890,18 +1274,15 @@ if (btnReleaseAll) {
 
 // Global Keyboard Shortcuts
 window.addEventListener('keydown', e => {
-    // Ctrl+F foca na busca da aba de portas
     if (e.ctrlKey && e.key.toLowerCase() === 'f') {
         e.preventDefault();
-        const tabBtn = document.getElementById('tab-btn-ports');
-        if (tabBtn) tabBtn.click();
+        switchTab('ports-view');
         if (searchInput) {
             searchInput.focus();
             searchInput.select();
         }
     }
 
-    // F5 ou Ctrl+R atualiza a visualização ativa
     if (e.key === 'F5' || (e.ctrlKey && e.key.toLowerCase() === 'r')) {
         e.preventDefault();
         if (unlockerView && !unlockerView.classList.contains('hidden')) {
@@ -909,11 +1290,10 @@ window.addEventListener('keydown', e => {
                 inspectPath(unlockerPathInput.value);
             }
         } else {
-            loadPorts();
+            loadProcesses();
         }
     }
 
-    // Ctrl+Shift+K dispara Parar Todos Dev
     if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (btnKillDev && !btnKillDev.classList.contains('hidden')) {
@@ -926,7 +1306,7 @@ refreshBtn.addEventListener('click', () => {
     const icon = refreshBtn.querySelector('svg');
     if (icon) icon.classList.add('spinning');
 
-    loadPorts().finally(() => {
+    loadProcesses().finally(() => {
         if (icon) icon.classList.remove('spinning');
     });
 });
@@ -945,7 +1325,6 @@ aboutModal.addEventListener('click', e => {
     }
 });
 
-// Modal external links
 document.querySelectorAll('.modal-content .link-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         const url = btn.dataset.url;
@@ -971,34 +1350,47 @@ function applyTranslations() {
 
 window.addEventListener('languageChanged', () => {
     applyTranslations();
-    renderFilteredPorts();
+    syncExplorerMenuButton();
+    renderFilteredProcesses();
 });
 applyTranslations();
 
 // Initial load
-loadPorts();
+loadProcesses();
+syncExplorerMenuButton();
+tauriInvoke('take_initial_unlock_path')
+    .then(path => {
+        if (path) openUnlockerForPath(path);
+    })
+    .catch(() => {});
 
-// Auto refresh every 5s (como fallback caso o watcher do sistema operacional não emita evento)
-setInterval(loadPorts, AUTO_REFRESH_INTERVAL);
+// Auto refresh every 5s
+setInterval(loadProcesses, AUTO_REFRESH_INTERVAL);
 
 // ==========================================================================
 // Menu de Contexto Flutuante (Context Menu Logic)
 // ==========================================================================
-let activeContextPort = null;
+let activeContextTarget = null;
 const contextMenu = document.getElementById('context-menu');
 
-function openContextMenu(port, x, y) {
+function openContextMenu(target, x, y) {
     if (!contextMenu) return;
-    activeContextPort = port;
+    activeContextTarget = target;
 
     const label = document.getElementById('ctx-port-label');
     if (label) {
-        const title = port.ProjectName || port.ProcessName || window.i18n.t('unknown');
-        label.textContent = `:${port.LocalPort} (${title})`;
+        const title = target.displayName || target.ProcessName || window.i18n.t('unknown');
+        label.textContent = target.LocalPort ? `:${target.LocalPort} (${title})` : title;
+    }
+
+    const pinLabel = document.getElementById('ctx-pin-label');
+    if (pinLabel) {
+        const isPinned = pinnedApps.has(target.groupKey);
+        pinLabel.textContent = isPinned ? window.i18n.t('unpinApp') : window.i18n.t('pinApp');
     }
 
     const rttBadge = document.getElementById('ctx-rtt-badge');
-    const cachedHealth = healthStatusCache.get(port.LocalPort);
+    const cachedHealth = target.LocalPort ? healthStatusCache.get(target.LocalPort) : null;
     if (rttBadge) {
         if (cachedHealth && cachedHealth.status === 'online' && cachedHealth.rtt !== null) {
             rttBadge.textContent = `${cachedHealth.statusText} (${cachedHealth.rtt}ms)`;
@@ -1009,18 +1401,28 @@ function openContextMenu(port, x, y) {
         }
     }
 
-    // Exibe ou oculta opções dependentes de caminho em disco
-    const hasPath = Boolean(port.Cwd);
+    const hasPort = Boolean(target.LocalPort);
+    const copyUrlBtn = document.getElementById('ctx-copy-url');
+    const copyCurlBtn = document.getElementById('ctx-copy-curl');
+    const shareBtn = document.getElementById('ctx-share-network');
+    if (copyUrlBtn) copyUrlBtn.style.display = hasPort ? 'flex' : 'none';
+    if (copyCurlBtn) copyCurlBtn.style.display = hasPort ? 'flex' : 'none';
+    if (shareBtn) shareBtn.style.display = hasPort ? 'flex' : 'none';
+
+    const hasPath = Boolean(target.Cwd);
     const vscodeBtn = document.getElementById('ctx-open-vscode');
     const termBtn = document.getElementById('ctx-open-terminal');
     const folderBtn = document.getElementById('ctx-open-folder');
+    const divPath = document.getElementById('ctx-div-path');
+    const divShare = document.getElementById('ctx-div-share');
     if (vscodeBtn) vscodeBtn.style.display = hasPath ? 'flex' : 'none';
     if (termBtn) termBtn.style.display = hasPath ? 'flex' : 'none';
     if (folderBtn) folderBtn.style.display = hasPath ? 'flex' : 'none';
+    if (divPath) divPath.style.display = hasPath ? 'block' : 'none';
+    if (divShare) divShare.style.display = hasPort ? 'block' : 'none';
 
     contextMenu.classList.remove('hidden');
 
-    // Bounds checking para garantir que o menu fique visível na janela
     const rect = contextMenu.getBoundingClientRect();
     const winWidth = window.innerWidth;
     const winHeight = window.innerHeight;
@@ -1043,10 +1445,9 @@ function closeContextMenu() {
     if (contextMenu) {
         contextMenu.classList.add('hidden');
     }
-    activeContextPort = null;
+    activeContextTarget = null;
 }
 
-// Fechar menu de contexto e dropdown de exportação ao clicar fora ou rolar
 document.addEventListener('click', e => {
     if (contextMenu && !contextMenu.contains(e.target)) {
         closeContextMenu();
@@ -1079,13 +1480,23 @@ window.addEventListener('keydown', e => {
     }
 });
 
-// Ações do menu de contexto
+// Context menu actions
+const ctxPinApp = document.getElementById('ctx-pin-app');
+if (ctxPinApp) {
+    ctxPinApp.addEventListener('click', () => {
+        if (activeContextTarget && activeContextTarget.groupKey) {
+            togglePinApp(activeContextTarget.groupKey);
+        }
+        closeContextMenu();
+    });
+}
+
 const ctxCopyUrl = document.getElementById('ctx-copy-url');
 if (ctxCopyUrl) {
     ctxCopyUrl.addEventListener('click', () => {
-        if (activeContextPort) {
+        if (activeContextTarget && activeContextTarget.LocalPort) {
             navigator.clipboard
-                .writeText(`http://localhost:${activeContextPort.LocalPort}`)
+                .writeText(`http://localhost:${activeContextTarget.LocalPort}`)
                 .catch(() => {});
         }
         closeContextMenu();
@@ -1095,9 +1506,9 @@ if (ctxCopyUrl) {
 const ctxCopyCurl = document.getElementById('ctx-copy-curl');
 if (ctxCopyCurl) {
     ctxCopyCurl.addEventListener('click', () => {
-        if (activeContextPort) {
+        if (activeContextTarget && activeContextTarget.LocalPort) {
             navigator.clipboard
-                .writeText(`curl -i http://localhost:${activeContextPort.LocalPort}`)
+                .writeText(`curl -i http://localhost:${activeContextTarget.LocalPort}`)
                 .catch(() => {});
         }
         closeContextMenu();
@@ -1107,8 +1518,8 @@ if (ctxCopyCurl) {
 const ctxOpenVsCode = document.getElementById('ctx-open-vscode');
 if (ctxOpenVsCode) {
     ctxOpenVsCode.addEventListener('click', () => {
-        if (activeContextPort && activeContextPort.Cwd) {
-            tauriInvoke('open_in_vscode', { path: activeContextPort.Cwd });
+        if (activeContextTarget && activeContextTarget.Cwd) {
+            tauriInvoke('open_in_vscode', { path: activeContextTarget.Cwd });
         }
         closeContextMenu();
     });
@@ -1117,8 +1528,8 @@ if (ctxOpenVsCode) {
 const ctxOpenTerminal = document.getElementById('ctx-open-terminal');
 if (ctxOpenTerminal) {
     ctxOpenTerminal.addEventListener('click', () => {
-        if (activeContextPort && activeContextPort.Cwd) {
-            tauriInvoke('open_in_terminal', { path: activeContextPort.Cwd });
+        if (activeContextTarget && activeContextTarget.Cwd) {
+            tauriInvoke('open_in_terminal', { path: activeContextTarget.Cwd });
         }
         closeContextMenu();
     });
@@ -1127,25 +1538,39 @@ if (ctxOpenTerminal) {
 const ctxOpenFolder = document.getElementById('ctx-open-folder');
 if (ctxOpenFolder) {
     ctxOpenFolder.addEventListener('click', () => {
-        if (activeContextPort && activeContextPort.Cwd) {
-            tauriInvoke('open_folder', { path: activeContextPort.Cwd });
+        if (activeContextTarget && activeContextTarget.Cwd) {
+            tauriInvoke('open_folder', { path: activeContextTarget.Cwd });
         }
         closeContextMenu();
+    });
+}
+
+const ctxKillGraceful = document.getElementById('ctx-kill-graceful');
+if (ctxKillGraceful) {
+    ctxKillGraceful.addEventListener('click', () => {
+        if (!activeContextTarget) return;
+        const pids = activeContextTarget.pids || [activeContextTarget.PID];
+        closeContextMenu();
+        if (pids.length > 1) {
+            killProcessGroup(pids, true);
+        } else {
+            killProcess(pids[0], null, true);
+        }
     });
 }
 
 const ctxKillTree = document.getElementById('ctx-kill-tree');
 if (ctxKillTree) {
     ctxKillTree.addEventListener('click', async () => {
-        if (!activeContextPort) return;
-        const pid = activeContextPort.PID;
+        if (!activeContextTarget) return;
+        const pid = activeContextTarget.PID;
         const confirmed = window.confirm(window.i18n.t('killTreeConfirm', { pid }));
         closeContextMenu();
         if (confirmed) {
             try {
                 const res = await tauriInvoke('kill_process_tree', { pid });
                 if (res && res.success) {
-                    loadPorts();
+                    loadProcesses();
                 } else {
                     alert(
                         `${window.i18n.t('errorKillingProcess')}: ${res?.error || 'Erro desconhecido'}`
@@ -1161,10 +1586,13 @@ if (ctxKillTree) {
 const ctxKillPid = document.getElementById('ctx-kill-pid');
 if (ctxKillPid) {
     ctxKillPid.addEventListener('click', () => {
-        if (activeContextPort) {
-            const pid = activeContextPort.PID;
-            closeContextMenu();
-            killProcess(pid);
+        if (!activeContextTarget) return;
+        const pids = activeContextTarget.pids || [activeContextTarget.PID];
+        closeContextMenu();
+        if (pids.length > 1) {
+            killProcessGroup(pids, false);
+        } else {
+            killProcess(pids[0], null, false);
         }
     });
 }
@@ -1172,15 +1600,15 @@ if (ctxKillPid) {
 const ctxKillAdmin = document.getElementById('ctx-kill-admin');
 if (ctxKillAdmin) {
     ctxKillAdmin.addEventListener('click', async () => {
-        if (!activeContextPort) return;
-        const pid = activeContextPort.PID;
+        if (!activeContextTarget) return;
+        const pid = activeContextTarget.PID;
         const confirmed = window.confirm(window.i18n.t('killAdminConfirm', { pid }));
         closeContextMenu();
         if (confirmed) {
             try {
                 const res = await tauriInvoke('kill_process_elevated', { pid });
                 if (res && res.success) {
-                    loadPorts();
+                    loadProcesses();
                 } else {
                     alert(
                         `${window.i18n.t('errorKillingProcess')}: ${res?.error || 'Falha na elevação'}`
@@ -1209,14 +1637,18 @@ const btnExportMd = document.getElementById('btn-export-markdown');
 if (btnExportMd) {
     btnExportMd.addEventListener('click', () => {
         if (exportDropdown) exportDropdown.classList.add('hidden');
-        if (!allPorts || allPorts.length === 0) return;
+        const withPorts = allProcesses.filter(p => p.HasPort);
+        if (withPorts.length === 0) return;
 
         const header =
             '| Porta | Processo | Tipo | PID | Memória | Pasta / Detalhes |\n|---|---|---|---|---|---|';
-        const rows = allPorts.map(p => {
+        const rows = withPorts.map(p => {
             const mem = p.MemoryMb && p.MemoryMb > 0 ? `${p.MemoryMb} MB` : '-';
             const desc = p.Cwd || p.Details || '-';
-            return `| :${p.LocalPort} | ${p.ProcessName} | ${p.Category} | ${p.PID} | ${mem} | ${desc} |`;
+            const ports = window.ProcessUtils.getProcessPorts(p)
+                .map(b => `:${b.LocalPort}`)
+                .join(', ');
+            return `| ${ports} | ${p.DisplayName || p.ProcessName} | ${p.Category} | ${p.PID} | ${mem} | ${desc} |`;
         });
         const markdown = `# Taskvasne - Portas Ativas (${new Date().toLocaleTimeString()})\n\n${header}\n${rows.join('\n')}\n`;
         navigator.clipboard
@@ -1234,18 +1666,22 @@ const btnExportEnv = document.getElementById('btn-export-env');
 if (btnExportEnv) {
     btnExportEnv.addEventListener('click', () => {
         if (exportDropdown) exportDropdown.classList.add('hidden');
-        if (!allPorts || allPorts.length === 0) return;
+        const withPorts = allProcesses.filter(p => p.HasPort);
+        if (withPorts.length === 0) return;
 
         const lines = [
             `# Gerado por Taskvasne em ${new Date().toLocaleString()}`,
             '# Sincronização de portas locais'
         ];
-        allPorts.forEach(p => {
-            const name = (p.ProjectName || p.ProcessName)
+        withPorts.forEach(p => {
+            const name = (p.ProjectName || p.DisplayName || p.ProcessName)
                 .replace(/[^a-zA-Z0-9_]/g, '_')
                 .toUpperCase();
-            lines.push(`${name}_PORT=${p.LocalPort}`);
-            lines.push(`${name}_URL=http://localhost:${p.LocalPort}`);
+            const firstPort = window.ProcessUtils.getProcessPorts(p)[0]?.LocalPort;
+            if (firstPort) {
+                lines.push(`${name}_PORT=${firstPort}`);
+                lines.push(`${name}_URL=http://localhost:${firstPort}`);
+            }
         });
         navigator.clipboard
             .writeText(lines.join('\n') + '\n')
@@ -1259,12 +1695,15 @@ if (btnExportEnv) {
 }
 
 // ==========================================================================
-// Delta Watcher Event Listener (Reatividade Instantânea Tauri)
+// Tauri Event Listeners (ports-changed & open-unlocker)
 // ==========================================================================
 if (window.__TAURI__ && window.__TAURI__.event && window.__TAURI__.event.listen) {
-    window.__TAURI__.event.listen('ports-changed', event => {
-        if (Array.isArray(event.payload)) {
-            syncPortsState(event.payload);
+    window.__TAURI__.event.listen('ports-changed', () => {
+        loadProcesses();
+    });
+    window.__TAURI__.event.listen('open-unlocker', event => {
+        if (typeof event.payload === 'string' && event.payload.trim()) {
+            openUnlockerForPath(event.payload);
         }
     });
 }
@@ -1281,8 +1720,8 @@ const shareQrContainer = document.getElementById('share-qr-container');
 
 if (ctxShareNetwork) {
     ctxShareNetwork.addEventListener('click', async () => {
-        if (!activeContextPort) return;
-        const portNum = activeContextPort.LocalPort;
+        if (!activeContextTarget || !activeContextTarget.LocalPort) return;
+        const portNum = activeContextTarget.LocalPort;
         closeContextMenu();
 
         try {

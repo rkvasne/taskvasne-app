@@ -4,10 +4,10 @@
 
 <img src="icon.svg" width="256" height="256" alt="Taskvasne Icon">
 
-**O gerenciador de portas minimalista e elegante para Windows 11.**  
-_Controle rápido sobre seus ambientes locais (Node.js, Docker, etc.) com design moderno._
+**O gerenciador unificado de processos, portas e pastas presas para Windows 11.**  
+_Controle rápido sobre apps abertos, servidores locais (Node.js, Docker, etc.) e pastas bloqueadas com design moderno._
 
-[![Version](https://img.shields.io/badge/version-0.2.4-blue.svg?style=for-the-badge)](https://github.com/rkvasne/taskvasne/releases)
+[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg?style=for-the-badge)](https://github.com/rkvasne/taskvasne/releases)
 [![Rust](https://img.shields.io/badge/rust-1.77%2B-red.svg?style=for-the-badge)](https://www.rust-lang.org/)
 [![Tauri](https://img.shields.io/badge/tauri-v2-yellow.svg?style=for-the-badge)](https://tauri.app/)
 [![License](https://img.shields.io/badge/license-MIT-orange.svg?style=for-the-badge)](https://choosealicense.com/licenses/mit/)
@@ -20,9 +20,17 @@ _Controle rápido sobre seus ambientes locais (Node.js, Docker, etc.) com design
 
 ## 📖 Sobre
 
-Taskvasne é um gerenciador de portas para Windows 11 ultra-leve construído em **Rust** e **Tauri v2**, substituindo runtimes pesados por um binário nativo de alto desempenho (~8.6 MB, ~25 MB de RAM). Facilita visualizar e encerrar processos em portas locais, com foco em rapidez, clareza e interface moderna com tema escuro.
+Taskvasne é um utilitário de bandeja ultra-leve para Windows 11 construído em **Rust** e **Tauri v2**, unificando gerenciamento de **processos/apps abertos**, **portas TCP/UDP locais** e **desbloqueador de pastas presas** em um binário nativo de alto desempenho (~8.6 MB, ~25 MB de RAM).
 
 ## ✨ Funcionalidades
+
+- **Gerenciador Unificado de Processos e Portas (`get_processes`)**: Lista todos os aplicativos e processos ativos no Windows (com ou sem porta aberta), anexando portas TCP/UDP quando presentes.
+- **Filtros Combináveis (`Todos` / `Com porta` / `Sem porta`)**: Combine recorte de rede com categorias (`Apps`, `Dev`, `Bancos`, `Sistema`), mantendo apps do usuário claramente separados de processos do Windows.
+- **Agrupamento Expansível por Aplicativo**: Subprocessos do mesmo app (ex.: VS Code, Chrome, Antigravity IDE) são agrupados em uma linha com soma de RAM/CPU, contagem e expansão de filhos.
+- **Busca Precisa com Prefixos**: Busca padrão apenas em nome amigável (`FileDescription`), executável, projeto, `:porta` e PID (evitando falsos positivos em `C:\Users\<usuário>`), com prefixos explícitos `path:`, `cmd:`, `pid:` e `:`.
+- **Ordenação, Heatmap e Favoritos Fixados**: Cabeçalhos ordenáveis (`Porta`, `Processo`, `Consumo / PID`, `Tipo`), destaque discreto para consumo alto de RAM/CPU e fixação de apps favoritos no topo (`localStorage`).
+- **Encerramento Graceful → Force (`WM_CLOSE`)**: Tenta fechar janelas suavemente antes de forçar o encerramento (`TerminateProcess`), suportando encerramento de grupo ou processo individual.
+- **Menu de Contexto no Windows Explorer**: Ative em 1 clique a opção _"Desbloquear com Taskvasne"_ no menu de contexto de pastas do Explorer (`HKCU`, sem exigir Admin) para inspecionar bloqueios diretamente via `--unlock`.
 
 - **Ícones Oficiais dos Executáveis (Novo v0.2.0)**: Extração nativa de ícones 32-bit via Win32 Shell API em Base64 com cache de alta performance e exibição inline na tabela.
 - **Encerramento Elevado via UAC (Novo v0.2.0)**: Suporte para encerrar processos protegidos ou do sistema com elevação sob demanda de privilégios de Administrador.
@@ -62,7 +70,7 @@ Taskvasne é um gerenciador de portas para Windows 11 ultra-leve construído em 
 ### Pré-requisitos
 
 - Rust 1.77+ (com `cargo` e `rustc`)
-- Node.js 18+ instalado
+- Node.js 22+ instalado
 - Windows 10 ou 11
 
 ### Configuração do Ambiente
@@ -188,10 +196,10 @@ Não tem condições financeiras? Sem problema! Você também pode ajudar:
 
 ## 🛠️ Tecnologias
 
-- **Electron**: Core do aplicativo.
-- **Vanilla JS/CSS**: Para máxima performance e leveza.
-- **Windows API**: Integração nativa via `netstat` e `tasklist`.
-- **electron-log**: Sistema de logging estruturado para debugging e monitoramento.
+- **Rust + Tauri v2**: Core nativo de baixa latência e consumo mínimo de RAM.
+- **Win32 APIs (FFI)**: `sysinfo`, `netstat2`, Restart Manager (`Rstrtmgr.dll`), `version.dll` (`FileDescription`) e Shell API (`SHGetFileInfoW`).
+- **Vanilla JS / HTML5 / CSS3**: Frontend leve no padrão Fluent Windows 11 sem overhead de framework pesado.
+- **Jest + Cargo Test**: Suítes unitárias para lógica frontend e backend Rust.
 
 ## 🏛️ Arquitetura e Boas Práticas
 
@@ -204,11 +212,13 @@ taskvasne/
 │   ├── tauri.conf.json      # Configuração da janela, tray e empacotamento
 │   └── src/
 │       ├── main.rs          # Entrypoint Windows sem console
-│       └── lib.rs           # Motor de portas, enriquecimento, IPC e Tray
+│       └── lib.rs           # Motor de processos/portas, Win32 FFI, Unlocker, IPC e Tray
 ├── ui/                      # Frontend do App Desktop (HTML/CSS/JS)
-│   ├── index.html           # Layout flyout e modal Sobre
+│   ├── index.html           # Layout flyout, filtros, menu de contexto e modais
 │   ├── styles.css           # Estilos Fluent Windows 11
-│   ├── renderer.js          # IPC bridge e renderizador de portas
+│   ├── process-utils.js     # Busca, filtros, agrupamento, ordenação e heatmap (funções puras)
+│   ├── renderer.js          # IPC bridge e renderizador reativo
+│   ├── qrcode.js            # Gerador SVG de QR Code para compartilhamento LAN
 │   └── i18n.js              # Internacionalização runtime (PT-BR/EN)
 ├── tests/                   # Testes unitários do frontend (Jest)
 ├── docs/                    # Landing page pública (Vercel)
@@ -228,112 +238,26 @@ taskvasne/
 
 Para criar uma nova versão do Taskvasne:
 
-### 1. Atualizar Versão
-
-**package.json:**
-
-```json
-{
-    "version": "X.Y.Z"
-}
-```
-
-**README.md:**
-
-```markdown
-![Version](https://img.shields.io/badge/version-X.Y.Z-purple?style=for-the-badge)
-```
-
-**docs/index.html:**
-
-```html
-<title>Taskvasne vX.Y.Z - Kvasne.com</title>
-<div class="badge">vX.Y.Z BETA</div>
-```
-
-### 2. Atualizar CHANGELOG.md
-
-```markdown
-## [X.Y.Z] - DD/MM/AAAA
-
-### Adicionado
-
-- Nova feature X
-- Suporte para Y
-
-### Corrigido
-
-- Bug Z
-```
-
-### 3. Build e Upload
-
-```bash
-# 1. Gerar build
-npm run dist
-
-# 2. Criar ZIP
-Compress-Archive -Path dist-portable/Taskvasne-win32-x64 -DestinationPath dist-portable/Taskvasne.zip
-
-# 3. Adicionar ao Git LFS
-git add -f dist-portable/Taskvasne.zip
-git add package.json README.md docs/index.html CHANGELOG.md
-
-# 4. Commit
-git commit -m "release: vX.Y.Z - Description
-
-- Feature 1
-- Feature 2
-- Bug fixes"
-
-# 5. Tag
-git tag -a vX.Y.Z -m "Release vX.Y.Z
-
-Highlights:
-- Feature 1
-- Feature 2"
-
-# 6. Push
-git push origin main
-git push origin vX.Y.Z
-```
-
-### 4. GitHub Release
-
-1. Acesse: https://github.com/rkvasne/taskvasne/releases/new
-2. **Tag:** `vX.Y.Z`
-3. **Title:** "Taskvasne vX.Y.Z - [Nome da Release]"
-4. **Description:** Copie do CHANGELOG.md
-5. **Binário:** Não precisa anexar (já está no LFS)
-6. **Link:** Adicione na descrição:
-    ```markdown
-    📦 **Download:** [Taskvasne.zip](https://github.com/rkvasne/taskvasne/raw/main/dist-portable/Taskvasne.zip) (114 MB)
+1. **Atualizar versão** em `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `ui/index.html` e `README.md`.
+2. **Atualizar `CHANGELOG.md`** movendo os itens de `[Unreleased]` para `[X.Y.Z]`.
+3. **Validar gates:**
+    ```bash
+    npm test
+    npm run lint
+    cargo test --manifest-path src-tauri/Cargo.toml
+    cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+    npm run verify:full
     ```
-7. Marque como **Pre-release** se for BETA
-8. Clique em **Publish release**
-
-### 5. Verificar Deploy
-
-- ✅ Landing page atualizada: https://taskvasne.vercel.app
-- ✅ GitHub Release criada
-- ✅ Download funcionando
-- ✅ CI/CD passou (GitHub Actions)
-
-### Checklist de Release Completo
-
-- [ ] Versão atualizada (package.json, README, landing page)
-- [ ] CHANGELOG.md atualizado
-- [ ] Todos os testes passando (`npm test`)
-- [ ] Linting sem erros (`npm run lint`)
-- [ ] Build gerado (`npm run dist`)
-- [ ] ZIP criado e adicionado ao LFS
-- [ ] Commit e tag criados
-- [ ] Push realizado (main + tag)
-- [ ] GitHub Release publicada
-- [ ] Landing page verificada (Vercel)
-- [ ] Download testado
-- [ ] CI/CD passou
-- [ ] Ignorar pasta dist em validações (evitar falsos positivos)
+4. **Gerar build de release Tauri (NSIS + MSI + standalone):**
+    ```bash
+    npm run build
+    ```
+    Os instaladores ficam em `src-tauri/target/release/bundle/`.
+5. **Publicar tag e anexar binários no GitHub Releases:**
+    ```bash
+    git tag -a vX.Y.Z -m "Release vX.Y.Z"
+    git push origin main --follow-tags
+    ```
 
 ## 🤝 Contribuindo
 

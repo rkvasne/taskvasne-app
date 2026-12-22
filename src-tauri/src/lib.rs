@@ -11,6 +11,56 @@ use tauri::{
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PortBinding {
+    #[serde(rename = "LocalPort")]
+    pub local_port: u16,
+    #[serde(rename = "Protocol")]
+    pub protocol: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct ProcessInfo {
+    #[serde(rename = "PID")]
+    pub pid: u32,
+    #[serde(rename = "ProcessName")]
+    pub process_name: String,
+    #[serde(rename = "DisplayName")]
+    pub display_name: String,
+    #[serde(rename = "ProjectName")]
+    pub project_name: Option<String>,
+    #[serde(rename = "Details")]
+    pub details: Option<String>,
+    #[serde(rename = "CommandLine")]
+    pub command_line: Option<String>,
+    #[serde(rename = "Category")]
+    pub category: String,
+    #[serde(rename = "Cwd")]
+    pub cwd: Option<String>,
+    #[serde(rename = "ExePath")]
+    pub exe_path: Option<String>,
+    #[serde(rename = "MemoryMb")]
+    pub memory_mb: u64,
+    #[serde(rename = "CpuUsage")]
+    pub cpu_usage: f32,
+    #[serde(rename = "IsOrphan")]
+    pub is_orphan: bool,
+    #[serde(rename = "DiskReadKb")]
+    pub disk_read_kb: u64,
+    #[serde(rename = "DiskWrittenKb")]
+    pub disk_written_kb: u64,
+    #[serde(rename = "IconBase64")]
+    pub icon_base64: Option<String>,
+    #[serde(rename = "Ports")]
+    pub ports: Vec<PortBinding>,
+    #[serde(rename = "HasPort")]
+    pub has_port: bool,
+    #[serde(rename = "LocalPort")]
+    pub local_port: Option<u16>,
+    #[serde(rename = "Protocol")]
+    pub protocol: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct PortInfo {
     #[serde(rename = "LocalPort")]
     pub local_port: u16,
@@ -87,12 +137,38 @@ const SCRIPT_RUNNERS: &[&str] = &[
 ];
 const IGNORED_FOLDERS: &[&str] = &[
     "bin", "dist", "build", "src", "lib", ".output", "target",
-    "system32", "windows", "node_modules", "backend"
+    "system32", "syswow64", "windows", "node_modules", "backend",
+    "users", "appdata", "local", "roaming", "locallow", "programs",
+    "program files", "program files (x86)", "programdata", "common files",
+    "temp", "tmp", "resources", "current", "release", "debug",
+    "x64", "x86", "win64", "win32", "application", "app",
 ];
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
+static INITIAL_UNLOCK_PATH: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
 fn sanitize_path(p: &str) -> String {
     p.replace('/', "\\").trim_matches('"').to_string()
+}
+
+fn strip_exe_suffix(name: &str) -> String {
+    if name.len() > 4 && name.as_bytes()[name.len() - 4..].eq_ignore_ascii_case(b".exe") {
+        name[..name.len() - 4].to_string()
+    } else {
+        name.to_string()
+    }
+}
+
+fn is_user_profile_component(components: &[String], idx: usize) -> bool {
+    if idx > 0 && components[idx - 1].eq_ignore_ascii_case("users") {
+        return true;
+    }
+    if let Ok(user) = std::env::var("USERNAME") {
+        if !user.is_empty() && components[idx].eq_ignore_ascii_case(&user) {
+            return true;
+        }
+    }
+    false
 }
 
 fn extract_folder_name(path_str: &str) -> Option<String> {
@@ -101,10 +177,13 @@ fn extract_folder_name(path_str: &str) -> Option<String> {
     let mut components: Vec<_> = path.iter().map(|c| c.to_string_lossy().to_string()).collect();
 
     while let Some(last) = components.last() {
+        let idx = components.len() - 1;
         let lower = last.to_lowercase();
         if IGNORED_FOLDERS.contains(&lower.as_str())
+            || is_user_profile_component(&components, idx)
             || lower.contains('.')
             || lower.contains(':')
+            || lower.contains('\\')
             || lower.is_empty()
         {
             components.pop();
@@ -150,16 +229,34 @@ fn classify_process(raw_name: &str, exe_path: Option<&str>, cwd_str: Option<&str
         return "database".to_string();
     }
 
-    // 2. Sistema Windows (processos críticos)
+    // 2. Sistema Windows (processos críticos e nativos do SO)
     const SYSTEM_EXES: &[&str] = &[
-        "svchost.exe", "vmms.exe", "system", "lsass.exe", "services.exe",
-        "spoolsv.exe", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe",
-        "taskhostw.exe", "explorer.exe", "dasHost.exe", "RuntimeBroker.exe"
+        "svchost.exe", "vmms.exe", "system", "registry", "memory compression",
+        "lsass.exe", "services.exe", "spoolsv.exe", "smss.exe", "csrss.exe",
+        "wininit.exe", "winlogon.exe", "taskhostw.exe", "explorer.exe",
+        "dashost.exe", "runtimebroker.exe", "dwm.exe", "conhost.exe",
+        "fontdrvhost.exe", "sihost.exe", "ctfmon.exe", "dllhost.exe",
+        "searchhost.exe", "searchindexer.exe", "shellexperiencehost.exe",
+        "startmenuexperiencehost.exe", "textinputhost.exe", "securityhealthservice.exe",
+        "securityhealthsystray.exe", "msmpeng.exe", "audiodg.exe", "wudfhost.exe",
+        "applicationframehost.exe", "backgroundtaskhost.exe", "comppkgsrv.exe",
+        "smartscreen.exe", "aggregatorhost.exe", "nissrv.exe",
+        "mpdefendercoreservice.exe", "widgetservice.exe", "widgets.exe",
+        "phoneexperiencehost.exe", "lockapp.exe", "wmiprvse.exe",
+        "trustedinstaller.exe", "tiworker.exe", "system idle process",
+        "lsaiso.exe", "vmmem", "vmmemwsl", "wslservice.exe", "sppsvc.exe",
+        "wuauclt.exe", "usocoreworker.exe", "mousocoreworker.exe",
     ];
     if SYSTEM_EXES.iter().any(|s| lower_name == *s)
         || lower_exe.contains("windows\\system32")
         || lower_exe.contains("windows\\syswow64")
-        || (lower_cwd.contains("windows\\system32") && !lower_name.starts_with("node"))
+        || lower_exe.contains("windows\\systemapps")
+        || lower_exe.contains("windows\\immersivecontrolpanel")
+        || lower_exe.contains("windows\\servicing")
+        || lower_exe.contains("programdata\\microsoft\\windows defender")
+        || (exe_path.is_none()
+            && lower_cwd.contains("windows\\system32")
+            && !lower_name.starts_with("node"))
     {
         return "system".to_string();
     }
@@ -335,6 +432,338 @@ fn is_process_orphan(proc: &sysinfo::Process, sys: &System, category: &str) -> b
     }
 }
 
+#[cfg(target_os = "windows")]
+mod win_version {
+    use std::collections::HashMap;
+    use std::os::windows::ffi::OsStrExt;
+    use std::path::Path;
+    use std::sync::Mutex;
+
+    static DESC_CACHE: Mutex<Option<HashMap<String, Option<String>>>> = Mutex::new(None);
+
+    #[link(name = "version")]
+    extern "system" {
+        fn GetFileVersionInfoSizeW(lptstr_filename: *const u16, lpdw_handle: *mut u32) -> u32;
+        fn GetFileVersionInfoW(
+            lptstr_filename: *const u16,
+            dw_handle: u32,
+            dw_len: u32,
+            lp_data: *mut u8,
+        ) -> i32;
+        fn VerQueryValueW(
+            p_block: *const u8,
+            lp_sub_block: *const u16,
+            lplp_buffer: *mut *const std::ffi::c_void,
+            pu_len: *mut u32,
+        ) -> i32;
+    }
+
+    fn query_string(data: &[u16], sub_block: &str) -> Option<String> {
+        let wide_sub: Vec<u16> = sub_block.encode_utf16().chain(std::iter::once(0)).collect();
+        let mut ptr: *const std::ffi::c_void = std::ptr::null();
+        let mut len: u32 = 0;
+
+        let ok = unsafe {
+            VerQueryValueW(
+                data.as_ptr() as *const u8,
+                wide_sub.as_ptr(),
+                &mut ptr,
+                &mut len,
+            )
+        };
+        if ok == 0 || ptr.is_null() || len == 0 {
+            return None;
+        }
+
+        let base = data.as_ptr() as usize;
+        let byte_len = std::mem::size_of_val(data);
+        let addr = ptr as usize;
+        let needed_bytes = (len as usize).saturating_mul(2);
+        if addr < base || addr.saturating_add(needed_bytes) > base.saturating_add(byte_len) {
+            return None;
+        }
+
+        let mut buf = Vec::with_capacity(len as usize);
+        for i in 0..(len as usize) {
+            let ch = unsafe { std::ptr::read_unaligned((ptr as *const u16).add(i)) };
+            if ch == 0 {
+                break;
+            }
+            buf.push(ch);
+        }
+        let text = String::from_utf16_lossy(&buf).trim().to_string();
+        if text.is_empty() {
+            None
+        } else {
+            Some(text)
+        }
+    }
+
+    pub fn get_exe_friendly_name(exe_path: &str) -> Option<String> {
+        let key = exe_path.to_lowercase();
+        {
+            let mut cache = DESC_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+            let map = cache.get_or_insert_with(HashMap::new);
+            if let Some(cached) = map.get(&key) {
+                return cached.clone();
+            }
+        }
+
+        let p = Path::new(exe_path);
+        let result = if !p.exists() {
+            None
+        } else {
+            let wide_path: Vec<u16> = p.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+            let mut handle: u32 = 0;
+            let size = unsafe { GetFileVersionInfoSizeW(wide_path.as_ptr(), &mut handle) };
+            if size == 0 {
+                None
+            } else {
+                let mut data = vec![0u16; (size as usize).div_ceil(2)];
+                let ok = unsafe {
+                    GetFileVersionInfoW(
+                        wide_path.as_ptr(),
+                        0,
+                        size,
+                        data.as_mut_ptr() as *mut u8,
+                    )
+                };
+                if ok == 0 {
+                    None
+                } else {
+                    let trans_sub: Vec<u16> = "\\VarFileInfo\\Translation"
+                        .encode_utf16()
+                        .chain(std::iter::once(0))
+                        .collect();
+                    let mut trans_ptr: *const std::ffi::c_void = std::ptr::null();
+                    let mut trans_len: u32 = 0;
+                    let mut lang_cp = "040904B0".to_string();
+                    let trans_ok = unsafe {
+                        VerQueryValueW(
+                            data.as_ptr() as *const u8,
+                            trans_sub.as_ptr(),
+                            &mut trans_ptr,
+                            &mut trans_len,
+                        )
+                    };
+                    let base = data.as_ptr() as usize;
+                    let byte_len = std::mem::size_of_val(data.as_slice());
+                    if trans_ok != 0
+                        && !trans_ptr.is_null()
+                        && trans_len >= 4
+                        && (trans_ptr as usize) >= base
+                        && (trans_ptr as usize).saturating_add(4) <= base.saturating_add(byte_len)
+                    {
+                        let lang = unsafe { std::ptr::read_unaligned(trans_ptr as *const u16) };
+                        let cp = unsafe {
+                            std::ptr::read_unaligned((trans_ptr as *const u16).add(1))
+                        };
+                        lang_cp = format!("{:04X}{:04X}", lang, cp);
+                    }
+
+                    let candidates = [
+                        format!("\\StringFileInfo\\{lang_cp}\\FileDescription"),
+                        format!("\\StringFileInfo\\{lang_cp}\\ProductName"),
+                        "\\StringFileInfo\\040904B0\\FileDescription".to_string(),
+                        "\\StringFileInfo\\040904E4\\FileDescription".to_string(),
+                    ];
+
+                    candidates
+                        .iter()
+                        .find_map(|sub| query_string(&data, sub))
+                        .filter(|s| {
+                            let low = s.to_lowercase();
+                            !low.is_empty()
+                                && low != "application"
+                                && low != "app"
+                                && !low.starts_with("microsoft® windows®")
+                        })
+                }
+            }
+        };
+
+        {
+            let mut cache = DESC_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+            let map = cache.get_or_insert_with(HashMap::new);
+            map.insert(key, result.clone());
+        }
+
+        result
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+mod win_version {
+    pub fn get_exe_friendly_name(_exe_path: &str) -> Option<String> {
+        None
+    }
+}
+
+fn resolve_display_name(
+    raw_name: &str,
+    exe_path: Option<&str>,
+    project_name: Option<&str>,
+    category: &str,
+) -> String {
+    let is_runner = SCRIPT_RUNNERS.iter().any(|r| raw_name.eq_ignore_ascii_case(r));
+    if is_runner {
+        if let Some(proj) = project_name {
+            if !proj.is_empty() {
+                return proj.to_string();
+            }
+        }
+        return strip_exe_suffix(raw_name);
+    }
+
+    if category == "system" {
+        return strip_exe_suffix(raw_name);
+    }
+
+    if let Some(exe) = exe_path {
+        if let Some(friendly) = win_version::get_exe_friendly_name(exe) {
+            if friendly.starts_with("Microsoft Visual Studio Code") {
+                return "Visual Studio Code".to_string();
+            }
+            return friendly;
+        }
+    }
+
+    let stem = strip_exe_suffix(raw_name);
+    if !stem.is_empty() {
+        return stem;
+    }
+
+    project_name
+        .filter(|p| !p.is_empty())
+        .map(|p| p.to_string())
+        .unwrap_or_else(|| raw_name.to_string())
+}
+
+#[tauri::command]
+fn get_processes() -> Result<Vec<ProcessInfo>, String> {
+    #[cfg(target_os = "windows")]
+    win_privilege::enable_debug_privilege();
+
+    let mut sys = System::new();
+    sys.refresh_processes_specifics(
+        sysinfo::ProcessesToUpdate::All,
+        true,
+        sysinfo::ProcessRefreshKind::everything(),
+    );
+
+    let af_flags = AddressFamilyFlags::IPV4 | AddressFamilyFlags::IPV6;
+    let proto_flags = ProtocolFlags::TCP | ProtocolFlags::UDP;
+    let mut ports_by_pid: std::collections::HashMap<u32, Vec<PortBinding>> =
+        std::collections::HashMap::new();
+
+    if let Ok(sockets) = get_sockets_info(af_flags, proto_flags) {
+        let mut seen: HashSet<(u32, u16, String)> = HashSet::new();
+        for socket in sockets {
+            let (local_port, protocol) = match socket.protocol_socket_info {
+                ProtocolSocketInfo::Tcp(tcp_info) => {
+                    if tcp_info.state == TcpState::Listen && tcp_info.local_port > PORT_THRESHOLD {
+                        (tcp_info.local_port, "TCP".to_string())
+                    } else {
+                        continue;
+                    }
+                }
+                ProtocolSocketInfo::Udp(udp_info) => {
+                    if udp_info.local_port > PORT_THRESHOLD {
+                        (udp_info.local_port, "UDP".to_string())
+                    } else {
+                        continue;
+                    }
+                }
+            };
+
+            let pid = socket.associated_pids.first().copied().unwrap_or(0);
+            if pid > 0 && seen.insert((pid, local_port, protocol.clone())) {
+                ports_by_pid
+                    .entry(pid)
+                    .or_default()
+                    .push(PortBinding { local_port, protocol });
+            }
+        }
+    }
+
+    for bindings in ports_by_pid.values_mut() {
+        bindings.sort_by_key(|b| b.local_port);
+    }
+
+    let mut results = Vec::new();
+    for (pid_obj, proc) in sys.processes() {
+        let pid = pid_obj.as_u32();
+        if pid == 0 {
+            continue;
+        }
+
+        let raw_name = proc.name().to_string_lossy().to_string();
+        if raw_name.eq_ignore_ascii_case("System Idle Process") {
+            continue;
+        }
+
+        let (project_name, details, command_line, category) = extract_process_details(proc, &raw_name);
+        let cwd = proc.cwd().map(|p| sanitize_path(&p.to_string_lossy()));
+        let exe_path = proc.exe().map(|e| sanitize_path(&e.to_string_lossy()));
+        let display_name = resolve_display_name(
+            &raw_name,
+            exe_path.as_deref(),
+            project_name.as_deref(),
+            &category,
+        );
+
+        let memory_mb = proc.memory() / (1024 * 1024);
+        let cpu_usage = proc.cpu_usage();
+        let du = proc.disk_usage();
+        let disk_read_kb = du.read_bytes / 1024;
+        let disk_written_kb = du.written_bytes / 1024;
+        let is_orphan = is_process_orphan(proc, &sys, &category);
+
+        let ports = ports_by_pid.remove(&pid).unwrap_or_default();
+        let has_port = !ports.is_empty();
+        let local_port = ports.first().map(|p| p.local_port);
+        let protocol = ports.first().map(|p| p.protocol.clone());
+
+        #[cfg(target_os = "windows")]
+        let icon_base64 = exe_path
+            .as_deref()
+            .and_then(win_icon::get_exe_icon_base64);
+        #[cfg(not(target_os = "windows"))]
+        let icon_base64 = None;
+
+        results.push(ProcessInfo {
+            pid,
+            process_name: raw_name,
+            display_name,
+            project_name,
+            details,
+            command_line,
+            category,
+            cwd,
+            exe_path,
+            memory_mb,
+            cpu_usage,
+            is_orphan,
+            disk_read_kb,
+            disk_written_kb,
+            icon_base64,
+            ports,
+            has_port,
+            local_port,
+            protocol,
+        });
+    }
+
+    results.sort_by(|a, b| {
+        b.has_port
+            .cmp(&a.has_port)
+            .then_with(|| b.memory_mb.cmp(&a.memory_mb))
+            .then_with(|| a.display_name.to_lowercase().cmp(&b.display_name.to_lowercase()))
+    });
+
+    Ok(results)
+}
+
 #[tauri::command]
 fn get_ports() -> Result<Vec<PortInfo>, String> {
     #[cfg(target_os = "windows")]
@@ -437,6 +866,74 @@ fn get_ports() -> Result<Vec<PortInfo>, String> {
 
     results.sort_by_key(|p| p.local_port);
     Ok(results)
+}
+
+fn kill_process_graceful_sync(pid: u32) -> KillResult {
+    if pid == 0 {
+        return KillResult {
+            success: false,
+            error: Some("PID inválido".into()),
+        };
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        if win_process::terminate_pid_graceful(pid).is_ok() {
+            return KillResult {
+                success: true,
+                error: None,
+            };
+        }
+    }
+
+    kill_process(pid)
+}
+
+#[tauri::command]
+async fn kill_process_graceful(pid: u32) -> KillResult {
+    tauri::async_runtime::spawn_blocking(move || kill_process_graceful_sync(pid))
+        .await
+        .unwrap_or_else(|e| KillResult {
+            success: false,
+            error: Some(e.to_string()),
+        })
+}
+
+#[tauri::command]
+async fn kill_process_group(pids: Vec<u32>, graceful: bool) -> ReleaseResult {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut killed_count = 0;
+        let mut errors = Vec::new();
+        let mut seen = HashSet::new();
+
+        for pid in pids {
+            if pid == 0 || !seen.insert(pid) {
+                continue;
+            }
+            let res = if graceful {
+                kill_process_graceful_sync(pid)
+            } else {
+                kill_process(pid)
+            };
+            if res.success {
+                killed_count += 1;
+            } else if let Some(err) = res.error {
+                errors.push(format!("PID {pid}: {err}"));
+            }
+        }
+
+        ReleaseResult {
+            success: errors.is_empty(),
+            killed_count,
+            errors,
+        }
+    })
+    .await
+    .unwrap_or_else(|e| ReleaseResult {
+        success: false,
+        killed_count: 0,
+        errors: vec![e.to_string()],
+    })
 }
 
 #[tauri::command]
@@ -642,8 +1139,9 @@ fn open_in_vscode(path: String) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
+        let target_str = target.to_string_lossy().to_string();
         let res = Command::new("cmd")
-            .args(["/c", &format!("code \"{}\"", target.to_string_lossy())])
+            .args(["/c", "code", &target_str])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn();
 
@@ -892,6 +1390,9 @@ mod win_process {
     use std::collections::{HashSet, VecDeque};
 
     const PROCESS_TERMINATE: u32 = 0x0001;
+    const PROCESS_SYNCHRONIZE: u32 = 0x00100000;
+    const WAIT_OBJECT_0: u32 = 0x00000000;
+    const WM_CLOSE: u32 = 0x0010;
     const TH32CS_SNAPPROCESS: u32 = 0x00000002;
     const INVALID_HANDLE_VALUE: isize = -1;
 
@@ -913,11 +1414,70 @@ mod win_process {
     extern "system" {
         fn OpenProcess(desired_access: u32, inherit_handle: i32, process_id: u32) -> isize;
         fn TerminateProcess(process_handle: isize, exit_code: u32) -> i32;
+        fn WaitForSingleObject(handle: isize, dw_milliseconds: u32) -> u32;
         fn CloseHandle(handle: isize) -> i32;
         fn CreateToolhelp32Snapshot(flags: u32, process_id: u32) -> isize;
         fn Process32FirstW(snapshot: isize, entry: *mut PROCESSENTRY32W) -> i32;
         fn Process32NextW(snapshot: isize, entry: *mut PROCESSENTRY32W) -> i32;
         fn GetLastError() -> u32;
+    }
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn EnumWindows(
+            lp_enum_func: extern "system" fn(isize, isize) -> i32,
+            l_param: isize,
+        ) -> i32;
+        fn IsWindowVisible(hwnd: isize) -> i32;
+        fn GetWindowThreadProcessId(hwnd: isize, lpdw_process_id: *mut u32) -> u32;
+        fn PostMessageW(hwnd: isize, msg: u32, w_param: usize, l_param: isize) -> i32;
+    }
+
+    struct CloseWindowCtx {
+        target_pid: u32,
+        sent_count: u32,
+    }
+
+    extern "system" fn enum_windows_close_cb(hwnd: isize, l_param: isize) -> i32 {
+        unsafe {
+            let ctx = &mut *(l_param as *mut CloseWindowCtx);
+            let mut win_pid: u32 = 0;
+            GetWindowThreadProcessId(hwnd, &mut win_pid);
+            if win_pid == ctx.target_pid
+                && IsWindowVisible(hwnd) != 0
+                && PostMessageW(hwnd, WM_CLOSE, 0, 0) != 0
+            {
+                ctx.sent_count += 1;
+            }
+        }
+        1
+    }
+
+    pub fn terminate_pid_graceful(pid: u32) -> Result<(), String> {
+        // Abre handle SYNCHRONIZE antes de enviar WM_CLOSE para evitar race condition caso o processo feche imediatamente
+        let sync_handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
+
+        let mut ctx = CloseWindowCtx {
+            target_pid: pid,
+            sent_count: 0,
+        };
+        unsafe {
+            EnumWindows(enum_windows_close_cb, &mut ctx as *mut _ as isize);
+        }
+
+        if sync_handle != 0 && sync_handle != INVALID_HANDLE_VALUE {
+            if ctx.sent_count > 0 {
+                let wait_res = unsafe { WaitForSingleObject(sync_handle, 650) };
+                unsafe { CloseHandle(sync_handle) };
+                if wait_res == WAIT_OBJECT_0 {
+                    return Ok(());
+                }
+            } else {
+                unsafe { CloseHandle(sync_handle) };
+            }
+        }
+
+        terminate_pid_native(pid)
     }
 
     pub fn terminate_pid_native(pid: u32) -> Result<(), String> {
@@ -1010,7 +1570,7 @@ mod win_icon {
     use std::path::Path;
     use std::sync::Mutex;
 
-    static ICON_CACHE: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+    static ICON_CACHE: Mutex<Option<HashMap<String, Option<String>>>> = Mutex::new(None);
 
     #[repr(C)]
     #[allow(clippy::upper_case_acronyms)]
@@ -1135,18 +1695,20 @@ mod win_icon {
     }
 
     pub fn get_exe_icon_base64(exe_path: &str) -> Option<String> {
-        let p = Path::new(exe_path);
-        if !p.exists() {
-            return None;
-        }
-
         let key = exe_path.to_lowercase();
         {
-            let mut cache = ICON_CACHE.lock().unwrap();
+            let mut cache = ICON_CACHE.lock().unwrap_or_else(|e| e.into_inner());
             let map = cache.get_or_insert_with(HashMap::new);
             if let Some(cached) = map.get(&key) {
-                return Some(cached.clone());
+                return cached.clone();
             }
+        }
+
+        let p = Path::new(exe_path);
+        if !p.exists() {
+            let mut cache = ICON_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+            cache.get_or_insert_with(HashMap::new).insert(key, None);
+            return None;
         }
 
         let wide_path: Vec<u16> = p.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
@@ -1293,9 +1855,9 @@ mod win_icon {
             let base64_str = format!("data:image/bmp;base64,{}", to_base64(&bmp_data));
 
             {
-                let mut cache = ICON_CACHE.lock().unwrap();
+                let mut cache = ICON_CACHE.lock().unwrap_or_else(|e| e.into_inner());
                 let map = cache.get_or_insert_with(HashMap::new);
-                map.insert(key, base64_str.clone());
+                map.insert(key, Some(base64_str.clone()));
             }
 
             Some(base64_str)
@@ -1565,6 +2127,146 @@ fn release_locked_path(path_str: String) -> Result<ReleaseResult, String> {
     })
 }
 
+fn normalize_unlock_path(raw: &str) -> Option<String> {
+    let mut clean = sanitize_path(raw).trim().to_string();
+    if clean.is_empty() {
+        return None;
+    }
+    // Raiz de unidade vinda do Explorer ("%V" -> "D:\" escapado como "D:" após trim_matches)
+    let bytes = clean.as_bytes();
+    if bytes.len() == 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        clean.push('\\');
+    }
+    Some(clean)
+}
+
+fn parse_unlock_arg(args: &[String]) -> Option<String> {
+    let mut iter = args.iter().skip(1);
+    while let Some(arg) = iter.next() {
+        if arg == "--unlock" {
+            if let Some(path) = iter.next() {
+                if let Some(clean) = normalize_unlock_path(path) {
+                    return Some(clean);
+                }
+            }
+        } else if let Some(rest) = arg.strip_prefix("--unlock=") {
+            if let Some(clean) = normalize_unlock_path(rest) {
+                return Some(clean);
+            }
+        }
+    }
+    None
+}
+
+#[tauri::command]
+fn take_initial_unlock_path() -> Option<String> {
+    INITIAL_UNLOCK_PATH.lock().ok().and_then(|mut g| g.take())
+}
+
+#[tauri::command]
+fn is_context_menu_registered() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("reg")
+            .args([
+                "query",
+                r"HKCU\Software\Classes\Directory\shell\TaskvasneUnlock",
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        false
+    }
+}
+
+#[tauri::command]
+fn register_context_menu() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let exe_path = std::env::current_exe()
+            .map_err(|e| format!("Não foi possível obter caminho do executável: {e}"))?;
+        let exe_str = exe_path.to_string_lossy().to_string();
+        let icon_val = format!("{exe_str},0");
+
+        let targets = [
+            (
+                r"HKCU\Software\Classes\Directory\shell\TaskvasneUnlock",
+                format!("\"{exe_str}\" --unlock \"%1\""),
+            ),
+            (
+                r"HKCU\Software\Classes\Directory\Background\shell\TaskvasneUnlock",
+                format!("\"{exe_str}\" --unlock \"%V\""),
+            ),
+        ];
+
+        for (base_key, cmd_val) in targets {
+            let cmd_key = format!(r"{base_key}\command");
+            let r1 = Command::new("reg")
+                .args(["add", base_key, "/ve", "/d", "Desbloquear com Taskvasne", "/f"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+                .map_err(|e| e.to_string())?;
+            if !r1.status.success() {
+                return Err(String::from_utf8_lossy(&r1.stderr).trim().to_string());
+            }
+
+            let _ = Command::new("reg")
+                .args(["add", base_key, "/v", "Icon", "/d", &icon_val, "/f"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output();
+
+            let r2 = Command::new("reg")
+                .args(["add", &cmd_key, "/ve", "/d", &cmd_val, "/f"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+                .map_err(|e| e.to_string())?;
+            if !r2.status.success() {
+                return Err(String::from_utf8_lossy(&r2.stderr).trim().to_string());
+            }
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("Recurso disponível apenas no Windows".into())
+    }
+}
+
+#[tauri::command]
+fn unregister_context_menu() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let keys = [
+            r"HKCU\Software\Classes\Directory\shell\TaskvasneUnlock",
+            r"HKCU\Software\Classes\Directory\Background\shell\TaskvasneUnlock",
+        ];
+        for key in keys {
+            let out = Command::new("reg")
+                .args(["delete", key, "/f"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+                .map_err(|e| format!("Falha ao executar reg.exe: {e}"))?;
+            if !out.status.success() {
+                let stderr = String::from_utf8_lossy(&out.stderr).to_lowercase();
+                // Ignora apenas quando a chave já não existe
+                if !stderr.contains("unable to find") && !stderr.contains("não foi possível localizar")
+                {
+                    return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+                }
+            }
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(())
+    }
+}
+
 #[tauri::command]
 fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
@@ -1667,13 +2369,23 @@ fn toggle_window(window: &WebviewWindow) {
 pub fn run() {
     let start_instant = std::time::Instant::now();
 
+    let startup_args: Vec<String> = std::env::args().collect();
+    if let Some(unlock_path) = parse_unlock_arg(&startup_args) {
+        if let Ok(mut guard) = INITIAL_UNLOCK_PATH.lock() {
+            *guard = Some(unlock_path);
+        }
+    }
+
     #[cfg(target_os = "windows")]
     win_privilege::enable_debug_privilege();
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
                 show_window(&window);
+            }
+            if let Some(unlock_path) = parse_unlock_arg(&args) {
+                let _ = app.emit("open-unlocker", unlock_path);
             }
         }))
         .setup(move |app| {
@@ -1684,7 +2396,7 @@ pub fn run() {
             let icon = app.default_window_icon().cloned().expect("default window icon missing");
             let _tray = TrayIconBuilder::new()
                 .icon(icon)
-                .tooltip("Taskvasne - Gerenciador de Portas")
+                .tooltip("Taskvasne - Processos e Portas")
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click { button, button_state, .. } = event {
                         if button_state == MouseButtonState::Up && (button == MouseButton::Left || button == MouseButton::Right) {
@@ -1769,8 +2481,11 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            get_processes,
             get_ports,
             kill_process,
+            kill_process_graceful,
+            kill_process_group,
             kill_process_tree,
             kill_process_elevated,
             kill_all_dev,
@@ -1782,6 +2497,10 @@ pub fn run() {
             open_in_terminal,
             inspect_locked_path,
             release_locked_path,
+            is_context_menu_registered,
+            register_context_menu,
+            unregister_context_menu,
+            take_initial_unlock_path,
             quit_app
         ])
         .run(tauri::generate_context!())
@@ -1798,6 +2517,10 @@ mod tests {
         assert_eq!(extract_folder_name("D:\\Agents\\"), Some("Agents".to_string()));
         assert_eq!(extract_folder_name("D:\\LinkFlix\\linkflix-lovable\\"), Some("linkflix-lovable".to_string()));
         assert_eq!(extract_folder_name("C:\\Users\\Raphael\\Projects\\awesome-app\\dist\\server.js"), Some("awesome-app".to_string()));
+        assert_eq!(extract_folder_name("C:\\Users\\rkvasne\\AppData\\Local\\Programs\\Kvaslator\\Kvaslator.exe"), Some("Kvaslator".to_string()));
+        // Nunca deve retornar o nome da pasta de perfil do usuário (ex: rkvasne)
+        assert_eq!(extract_folder_name("C:\\Users\\rkvasne\\rustyfiles.exe"), None);
+        assert_eq!(extract_folder_name("C:\\Users\\rkvasne\\AppData\\Local\\app.exe"), None);
     }
 
     #[test]
@@ -1888,6 +2611,87 @@ mod tests {
         let res = kill_process_elevated(0);
         assert!(!res.success);
         assert_eq!(res.error, Some("PID inválido".to_string()));
+    }
+
+    #[test]
+    fn test_kill_process_graceful_invalid_pid() {
+        let res = kill_process_graceful_sync(0);
+        assert!(!res.success);
+        assert_eq!(res.error, Some("PID inválido".to_string()));
+    }
+
+    #[test]
+    fn test_classify_user_and_system_apps() {
+        assert_eq!(
+            classify_process("Kvaslator.exe", Some("C:\\Users\\rkvasne\\AppData\\Local\\Programs\\Kvaslator\\Kvaslator.exe"), None),
+            "app"
+        );
+        assert_eq!(
+            classify_process("rustyfiles.exe", Some("D:\\Tools\\rustyfiles\\rustyfiles.exe"), None),
+            "app"
+        );
+        // App de usuário lançado com CWD System32 não deve ser classificado como sistema quando exe_path existe
+        assert_eq!(
+            classify_process("Kvaslator.exe", Some("D:\\Tools\\Kvaslator.exe"), Some("C:\\Windows\\System32")),
+            "app"
+        );
+        assert_eq!(classify_process("RuntimeBroker.exe", None, None), "system");
+        assert_eq!(classify_process("dwm.exe", None, None), "system");
+    }
+
+    #[test]
+    fn test_get_processes_includes_non_port_processes() {
+        let procs = get_processes();
+        assert!(procs.is_ok());
+        let list = procs.unwrap();
+        assert!(!list.is_empty(), "Deve listar processos ativos no sistema");
+        assert!(
+            list.iter().any(|p| !p.has_port),
+            "Deve incluir processos sem porta aberta"
+        );
+    }
+
+    #[test]
+    fn test_parse_unlock_arg() {
+        let args1 = vec![
+            "taskvasne.exe".to_string(),
+            "--unlock".to_string(),
+            "D:\\Projetos\\pasta presa".to_string(),
+        ];
+        assert_eq!(parse_unlock_arg(&args1), Some("D:\\Projetos\\pasta presa".to_string()));
+
+        let args2 = vec![
+            "taskvasne.exe".to_string(),
+            "--unlock=C:/Temp/locked".to_string(),
+        ];
+        assert_eq!(parse_unlock_arg(&args2), Some("C:\\Temp\\locked".to_string()));
+
+        let args3 = vec!["taskvasne.exe".to_string()];
+        assert_eq!(parse_unlock_arg(&args3), None);
+
+        // Raiz de unidade escapada pelo Explorer ("D:\"" -> "D:\" após normalização)
+        let args4 = vec![
+            "taskvasne.exe".to_string(),
+            "--unlock".to_string(),
+            "D:\"".to_string(),
+        ];
+        assert_eq!(parse_unlock_arg(&args4), Some("D:\\".to_string()));
+    }
+
+    #[test]
+    fn test_resolve_display_name_fallback() {
+        assert_eq!(
+            resolve_display_name("Kvaslator.exe", None, None, "app"),
+            "Kvaslator"
+        );
+        assert_eq!(
+            resolve_display_name("rustyfiles.exe", None, None, "app"),
+            "rustyfiles"
+        );
+        assert_eq!(
+            resolve_display_name("node.exe", None, Some("taskvasne-app"), "dev"),
+            "taskvasne-app"
+        );
     }
 }
 

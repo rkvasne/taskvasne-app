@@ -1,20 +1,28 @@
-# 📊 Status do Projeto - Taskvasne
+﻿# 📊 Status do Projeto - Taskvasne
 
-> **Última Atualização:** 10/10/2026  
-> **Fase Atual:** Estável / Produção
+> **Última Atualização:** 22/12/2026  
+> **Fase Atual:** Estável / Produção (v0.3.0)
 
 ---
 
 ## 🏗️ Arquitetura Atual
 
-- **Frontend:** HTML5, CSS3 vanilla (design Windows 11 Fluent 2), Vanilla JavaScript ([renderer.js](file:///d:/Taskvasne/taskvasne-app/ui/renderer.js), [i18n.js](file:///d:/Taskvasne/taskvasne-app/ui/i18n.js))
-- **Backend:** Rust + Tauri v2 ([src-tauri/src/lib.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/lib.rs), [main.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/main.rs)), Win32 FFI Restart Manager API (`Rstrtmgr.dll`)
-- **Testes:** Jest ([tests/i18n.test.js](file:///d:/Taskvasne/taskvasne-app/tests/i18n.test.js)), Cargo tests ([src-tauri/src/lib.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/lib.rs))
+- **Frontend:** HTML5, CSS3 vanilla (design Windows 11 Fluent 2), Vanilla JavaScript ([renderer.js](file:///d:/Taskvasne/taskvasne-app/ui/renderer.js), [process-utils.js](file:///d:/Taskvasne/taskvasne-app/ui/process-utils.js), [qrcode.js](file:///d:/Taskvasne/taskvasne-app/ui/qrcode.js), [i18n.js](file:///d:/Taskvasne/taskvasne-app/ui/i18n.js))
+- **Backend:** Rust + Tauri v2 ([src-tauri/src/lib.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/lib.rs), [main.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/main.rs)), Win32 FFI (`Rstrtmgr.dll`, `version.dll`, `shell32.dll`, `WM_CLOSE` graceful shutdown, menu de contexto Explorer `HKCU`)
+- **Testes:** Jest ([tests/i18n.test.js](file:///d:/Taskvasne/taskvasne-app/tests/i18n.test.js), [tests/qrcode.test.js](file:///d:/Taskvasne/taskvasne-app/tests/qrcode.test.js), [tests/process-utils.test.js](file:///d:/Taskvasne/taskvasne-app/tests/process-utils.test.js)), Cargo tests ([src-tauri/src/lib.rs](file:///d:/Taskvasne/taskvasne-app/src-tauri/src/lib.rs))
 - **Documentação & Landing:** [docs/](file:///d:/Taskvasne/taskvasne-app/docs/) (servido via Vercel)
 
 ---
 
 ## 📝 Histórico de Sessões
+
+### 2026-12-22 — Release v0.3.0: Gerenciador Unificado de Processos/Portas (Onda 1 + Onda 2), Sync Hub v0.14.3 e Atalho 136
+
+- **Versão v0.3.0:** Bump minor com suíte completa verde (Jest 29/29, Cargo test 16/16, Clippy 0 warnings, ESLint 0 erros, `doctor:satellite` 37/37, `verify:full` 100% conforme).
+- **Escopo Unificado (`get_processes`):** listagem de todos os processos/apps ativos com ou sem porta, filtros combináveis (`Todos` / `Com porta` / `Sem porta` + categorias), agrupamento expansível por aplicativo, ordenação por coluna, heatmap discreto, favoritos fixados (`localStorage`), encerramento graceful (`WM_CLOSE` assíncrono) e menu de contexto do Explorer (`--unlock`).
+- **Correções de Busca e Segurança:** busca padrão livre de falso positivo em `C:\Users\<usuário>`, `FileDescription` via `version.dll`, CSP ajustada para ícones nativos e probes HTTP, sanitização de `innerHTML` e argumentos seguros em `open_in_vscode`.
+- **Sincronização Hub v0.14.3 (Prompt 23) + Code Review Paralelo (Atalho 136):** `doctor:satellite` 37/37 OK, `AGENTS.md`/`GEMINI.md`/`README.md`/`CHANGELOG.md`/`docs/` alinhados.
+- **Aprendizado da release (fato):** a revisão independente em paralelo (Atalho 136) capturou 3 achados críticos (CSP bloqueando `data:`/`localhost`, `innerHTML` sem escape e seção legada de Electron no `README.md`) e bugs sutis (race no `WM_CLOSE`, sort `port desc` com sem-porta no topo e `D:\"` no Explorer) que não haviam aparecido nos testes iniciais.
 
 ### 2026-10-10 — Release v0.2.4: Tipografia Encorpada Plus Jakarta Sans 800, Expansão do Hero e Higiene Janitor
 
@@ -98,5 +106,5 @@
 
 ---
 
-_Última atualização: 29/09/2026 • v0.1.6_
-_Editado via: Antigravity | Modelo: Gemini 3.8 Flash | OS: Windows 11_
+_Última atualização: 22/12/2026 • v0.3.0_
+_Editado via: Antigravity | Modelo: Gemini Neon (Medium) | OS: Windows 11_

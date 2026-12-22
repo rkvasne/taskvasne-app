@@ -4,7 +4,7 @@
         <meta charset="UTF-8" />
         <meta
             http-equiv="Content-Security-Policy"
-            content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+            content="default-src 'self'; img-src 'self' data:; connect-src 'self' http://localhost:* http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
         />
         <title>Taskvasne</title>
         <link rel="stylesheet" href="styles.css" />
@@ -151,7 +151,7 @@
                             d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
                         ></path>
                     </svg>
-                    <span>Portas</span>
+                    <span data-i18n="tabProcesses">Processos</span>
                     <span class="tab-badge" id="tab-ports-count">0</span>
                 </button>
                 <button class="tab-btn" data-tab="unlocker-view" id="tab-btn-unlocker">
@@ -172,20 +172,34 @@
                 </button>
             </div>
 
-            <!-- Painel 1: Gerenciador de Portas -->
+            <!-- Painel 1: Gerenciador de Processos e Portas -->
             <div id="ports-view" class="view-panel active">
+                <div class="port-state-filters" id="port-state-filters">
+                    <button class="port-filter-pill active" data-port-filter="all">
+                        <span data-i18n="filterPortAll">Todos</span>
+                        <span class="pill-count" id="count-port-all">0</span>
+                    </button>
+                    <button class="port-filter-pill" data-port-filter="with-port">
+                        <span data-i18n="filterWithPort">Com porta</span>
+                        <span class="pill-count" id="count-port-with">0</span>
+                    </button>
+                    <button class="port-filter-pill" data-port-filter="without-port">
+                        <span data-i18n="filterWithoutPort">Sem porta</span>
+                        <span class="pill-count" id="count-port-without">0</span>
+                    </button>
+                </div>
                 <div class="category-filters" id="category-filters">
                     <button class="filter-pill active" data-category="all">
                         Todos <span class="pill-count" id="count-all">0</span>
+                    </button>
+                    <button class="filter-pill" data-category="app">
+                        📦 Apps <span class="pill-count" id="count-app">0</span>
                     </button>
                     <button class="filter-pill" data-category="dev">
                         ⚡ Dev <span class="pill-count" id="count-dev">0</span>
                     </button>
                     <button class="filter-pill" data-category="database">
                         🗄️ Bancos <span class="pill-count" id="count-database">0</span>
-                    </button>
-                    <button class="filter-pill" data-category="app">
-                        📦 Apps <span class="pill-count" id="count-app">0</span>
                     </button>
                     <button class="filter-pill" data-category="system">
                         🛡️ Sistema <span class="pill-count" id="count-system">0</span>
@@ -211,7 +225,7 @@
                             type="text"
                             id="search-input"
                             class="search-input"
-                            placeholder="Buscar porta (:3000), processo ou pasta... (Ctrl+F)"
+                            placeholder="Buscar app, :porta, pid: ou path:... (Ctrl+F)"
                             autocomplete="off"
                             spellcheck="false"
                         />
@@ -258,10 +272,27 @@
                     </button>
                 </div>
                 <div class="table-header" id="table-header">
-                    <span class="th-col th-port">Porta</span>
-                    <span class="th-col th-process">Processo</span>
-                    <span class="th-col th-metrics">Consumo / PID</span>
-                    <span class="th-col th-category">Tipo</span>
+                    <span class="th-col th-port sortable" data-sort="port" title="Ordenar por porta"
+                        >Porta <span class="sort-arrow"></span
+                    ></span>
+                    <span
+                        class="th-col th-process sortable"
+                        data-sort="name"
+                        title="Ordenar por nome"
+                        >Processo <span class="sort-arrow"></span
+                    ></span>
+                    <span
+                        class="th-col th-metrics sortable"
+                        data-sort="memory"
+                        title="Ordenar por consumo"
+                        >Consumo / PID <span class="sort-arrow"></span
+                    ></span>
+                    <span
+                        class="th-col th-category sortable"
+                        data-sort="category"
+                        title="Ordenar por tipo"
+                        >Tipo <span class="sort-arrow"></span
+                    ></span>
                     <span class="th-col th-actions"></span>
                 </div>
                 <div id="port-list" class="port-list">
@@ -273,7 +304,19 @@
             <div id="unlocker-view" class="view-panel hidden">
                 <div class="unlocker-container">
                     <div class="unlocker-intro">
-                        <div class="unlocker-title">Desbloqueador de Pastas</div>
+                        <div class="unlocker-title-row">
+                            <div class="unlocker-title">Desbloqueador de Pastas</div>
+                            <button
+                                id="btn-toggle-explorer-menu"
+                                class="explorer-menu-btn"
+                                title="Integrar ao menu de contexto do Windows Explorer"
+                            >
+                                <span class="explorer-dot"></span>
+                                <span id="explorer-menu-label" data-i18n="explorerMenuInactive"
+                                    >Integrar ao Menu do Explorer</span
+                                >
+                            </button>
+                        </div>
                         <div class="unlocker-subtitle">
                             Descubra e encerre processos que estão segurando pastas e impedindo
                             renomear ou excluir.
@@ -408,7 +451,7 @@
                     <div class="about-header">
                         <img src="icon.png" class="about-icon" alt="Taskvasne" />
                         <h2 class="about-title">Taskvasne</h2>
-                        <span class="about-version">v0.2.4</span>
+                        <span class="about-version">v0.3.0</span>
                     </div>
                     <p class="about-desc" id="about-desc">
                         Gerenciador de portas minimalista para Windows.
@@ -446,6 +489,23 @@
                 <span id="ctx-rtt-badge" class="ctx-badge hidden">Probe</span>
             </div>
             <div class="context-divider"></div>
+            <button class="context-menu-item" id="ctx-pin-app">
+                <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <polygon
+                        points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                    ></polygon>
+                </svg>
+                <span id="ctx-pin-label" data-i18n="pinApp">Fixar no topo</span>
+            </button>
             <button class="context-menu-item" id="ctx-copy-url">
                 <svg
                     width="14"
@@ -479,7 +539,7 @@
                 </svg>
                 <span data-i18n="copyCurl">Copiar como cURL</span>
             </button>
-            <div class="context-divider"></div>
+            <div class="context-divider" id="ctx-div-path"></div>
             <button class="context-menu-item" id="ctx-open-vscode">
                 <svg
                     width="14"
@@ -530,7 +590,7 @@
                 </svg>
                 <span data-i18n="openFolderContext">Abrir Pasta no Explorer</span>
             </button>
-            <div class="context-divider"></div>
+            <div class="context-divider" id="ctx-div-share"></div>
             <button class="context-menu-item" id="ctx-share-network">
                 <svg
                     width="14"
@@ -550,6 +610,22 @@
                 <span data-i18n="shareNetwork">Compartilhar na Rede (Wi-Fi)</span>
             </button>
             <div class="context-divider"></div>
+            <button class="context-menu-item" id="ctx-kill-graceful">
+                <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                    <line x1="12" y1="2" x2="12" y2="12"></line>
+                </svg>
+                <span data-i18n="closeGraceful">Fechar suavemente</span>
+            </button>
             <button class="context-menu-item danger" id="ctx-kill-tree">
                 <svg
                     width="14"
@@ -627,6 +703,7 @@
         </div>
         <script src="i18n.js"></script>
         <script src="qrcode.js"></script>
+        <script src="process-utils.js"></script>
         <script src="renderer.js"></script>
     </body>
 </html>

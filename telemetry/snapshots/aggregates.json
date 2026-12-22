@@ -1,19 +1,19 @@
 {
     "version": "0.12.0",
     "createdAt": "2026-09-07T16:15:15.726Z",
-    "lastUpdated": "2026-10-11T02:48:24.316Z",
+    "lastUpdated": "2026-12-22T18:29:32.004Z",
     "satellites": {},
     "modesUsed": {},
     "skillsUsed": {
         "ops/env-setup": {
-            "count": 2,
+            "count": 3,
             "firstUsed": "2026-09-29T01:07:38.797Z",
-            "lastUsed": "2026-10-09T17:48:45.674Z"
+            "lastUsed": "2026-12-22T18:15:54.460Z"
         },
         "engineering/codebase-design": {
-            "count": 2,
+            "count": 3,
             "firstUsed": "2026-09-29T01:17:05.073Z",
-            "lastUsed": "2026-10-09T16:35:27.639Z"
+            "lastUsed": "2026-10-11T02:49:28.270Z"
         },
         "engineering/app-builder": {
             "count": 1,
@@ -21,9 +21,9 @@
             "lastUsed": "2026-09-29T01:17:05.079Z"
         },
         "engineering/testing-patterns": {
-            "count": 2,
+            "count": 3,
             "firstUsed": "2026-09-29T01:24:55.131Z",
-            "lastUsed": "2026-09-29T01:38:29.668Z"
+            "lastUsed": "2026-12-22T18:23:07.983Z"
         },
         "engineering/tdd-workflow": {
             "count": 2,
@@ -31,24 +31,24 @@
             "lastUsed": "2026-09-29T01:38:29.672Z"
         },
         "engineering/safe-code-cleanup": {
-            "count": 4,
+            "count": 6,
             "firstUsed": "2026-09-29T01:37:24.937Z",
-            "lastUsed": "2026-10-09T16:35:27.634Z"
+            "lastUsed": "2026-10-11T02:49:28.266Z"
         },
         "engineering/clean-code": {
-            "count": 3,
+            "count": 4,
             "firstUsed": "2026-09-29T01:37:24.940Z",
-            "lastUsed": "2026-10-09T15:24:31.242Z"
+            "lastUsed": "2026-10-11T02:48:56.417Z"
         },
         "management/documentation-hygiene": {
-            "count": 3,
+            "count": 4,
             "firstUsed": "2026-09-29T01:37:33.665Z",
-            "lastUsed": "2026-10-09T15:24:41.035Z"
+            "lastUsed": "2026-10-11T02:49:12.203Z"
         },
         "management/tech-authoring": {
-            "count": 5,
+            "count": 7,
             "firstUsed": "2026-09-29T01:37:33.668Z",
-            "lastUsed": "2026-10-09T16:35:34.358Z"
+            "lastUsed": "2026-10-11T02:49:44.952Z"
         },
         "management/documentation-templates": {
             "count": 1,
@@ -56,9 +56,9 @@
             "lastUsed": "2026-09-29T01:37:41.183Z"
         },
         "engineering/verification-before-completion": {
-            "count": 10,
+            "count": 13,
             "firstUsed": "2026-09-29T01:37:51.550Z",
-            "lastUsed": "2026-10-10T15:15:10.536Z"
+            "lastUsed": "2026-12-22T18:29:32.000Z"
         },
         "engineering/code-review-checklist": {
             "count": 2,
@@ -66,14 +66,14 @@
             "lastUsed": "2026-09-29T01:38:40.861Z"
         },
         "engineering/finishing-a-development-branch": {
-            "count": 8,
+            "count": 10,
             "firstUsed": "2026-09-29T02:05:20.985Z",
-            "lastUsed": "2026-10-10T15:15:10.541Z"
+            "lastUsed": "2026-12-22T18:29:32.004Z"
         },
         "engineering/code-doc-alignment": {
-            "count": 1,
+            "count": 2,
             "firstUsed": "2026-10-09T16:35:34.354Z",
-            "lastUsed": "2026-10-09T16:35:34.354Z"
+            "lastUsed": "2026-10-11T02:49:44.949Z"
         },
         "design/frontend-surface-router": {
             "count": 2,
@@ -104,6 +104,11 @@
             "count": 2,
             "firstUsed": "2026-10-10T16:50:35.151Z",
             "lastUsed": "2026-10-11T00:27:45.582Z"
+        },
+        "engineering/lint-and-validate": {
+            "count": 1,
+            "firstUsed": "2026-12-22T18:23:07.979Z",
+            "lastUsed": "2026-12-22T18:23:07.979Z"
         }
     },
     "promptsUsed": {
@@ -130,47 +135,58 @@
             }
         },
         "19": {
-            "count": 10,
-            "executions": 10,
+            "count": 12,
+            "executions": 12,
             "firstUsed": "2026-09-07T20:55:39.935Z",
-            "lastUsed": "2026-10-10T15:15:10.521Z",
+            "lastUsed": "2026-12-22T18:29:31.990Z",
             "lastExecutionKey": "branch/main",
-            "lastExecutionAt": "2026-10-10T15:15:10.521Z",
+            "lastExecutionAt": "2026-12-22T18:29:31.990Z",
             "sources": {
-                "official-recorder": 10
+                "official-recorder": 12
             }
         },
         "20": {
-            "count": 3,
-            "executions": 3,
+            "count": 4,
+            "executions": 4,
             "firstUsed": "2026-09-29T01:37:24.929Z",
-            "lastUsed": "2026-10-09T15:24:31.228Z",
+            "lastUsed": "2026-10-11T02:48:56.403Z",
             "lastExecutionKey": "branch/main",
-            "lastExecutionAt": "2026-10-09T15:24:31.228Z",
+            "lastExecutionAt": "2026-10-11T02:48:56.403Z",
             "sources": {
-                "official-recorder": 3
+                "official-recorder": 4
             }
         },
         "23": {
-            "count": 3,
-            "executions": 3,
+            "count": 4,
+            "executions": 4,
             "firstUsed": "2026-09-07T23:15:35.869Z",
-            "lastUsed": "2026-10-09T17:48:45.666Z",
+            "lastUsed": "2026-12-22T18:15:54.451Z",
             "lastExecutionKey": "branch/main",
-            "lastExecutionAt": "2026-10-09T17:48:45.666Z",
+            "lastExecutionAt": "2026-12-22T18:15:54.451Z",
             "sources": {
-                "official-recorder": 3
+                "official-recorder": 4
             }
         },
         "25": {
-            "count": 3,
-            "executions": 3,
+            "count": 4,
+            "executions": 4,
             "firstUsed": "2026-09-29T01:37:33.658Z",
-            "lastUsed": "2026-10-09T15:24:41.028Z",
+            "lastUsed": "2026-10-11T02:49:12.194Z",
             "lastExecutionKey": "branch/main",
-            "lastExecutionAt": "2026-10-09T15:24:41.028Z",
+            "lastExecutionAt": "2026-10-11T02:49:12.194Z",
             "sources": {
-                "official-recorder": 3
+                "official-recorder": 4
+            }
+        },
+        "34": {
+            "count": 1,
+            "executions": 1,
+            "firstUsed": "2026-12-22T18:23:07.967Z",
+            "lastUsed": "2026-12-22T18:23:07.967Z",
+            "lastExecutionKey": "branch/main",
+            "lastExecutionAt": "2026-12-22T18:23:07.967Z",
+            "sources": {
+                "official-recorder": 1
             }
         },
         "36": {
@@ -196,25 +212,25 @@
             }
         },
         "43": {
-            "count": 1,
-            "executions": 1,
+            "count": 2,
+            "executions": 2,
             "firstUsed": "2026-10-09T16:35:27.625Z",
-            "lastUsed": "2026-10-09T16:35:27.625Z",
+            "lastUsed": "2026-10-11T02:49:28.254Z",
             "lastExecutionKey": "branch/main",
-            "lastExecutionAt": "2026-10-09T16:35:27.625Z",
+            "lastExecutionAt": "2026-10-11T02:49:28.254Z",
             "sources": {
-                "official-recorder": 1
+                "official-recorder": 2
             }
         },
         "91": {
-            "count": 1,
-            "executions": 1,
+            "count": 2,
+            "executions": 2,
             "firstUsed": "2026-10-09T16:35:34.346Z",
-            "lastUsed": "2026-10-09T16:35:34.346Z",
+            "lastUsed": "2026-10-11T02:49:44.939Z",
             "lastExecutionKey": "branch/main",
-            "lastExecutionAt": "2026-10-09T16:35:34.346Z",
+            "lastExecutionAt": "2026-10-11T02:49:44.939Z",
             "sources": {
-                "official-recorder": 1
+                "official-recorder": 2
             }
         },
         "05": {
@@ -229,11 +245,11 @@
             }
         }
     },
-    "validationRuns": 91,
+    "validationRuns": 94,
     "buildRuns": 0,
-    "snapshotAt": "2026-10-11T02:48:40.217Z",
+    "snapshotAt": "2026-12-22T18:29:32.206Z",
     "partitions": {
-        "files": ["events-2026-09.jsonl", "events-2026-10.jsonl"],
+        "files": ["events-2026-09.jsonl", "events-2026-10.jsonl", "events-2026-12.jsonl"],
         "note": "Buraco na sequencia de meses e ESPERADO: mes sem atividade nao gera arquivo. Ausencia nao e arquivo faltando nem dado perdido."
     }
 }

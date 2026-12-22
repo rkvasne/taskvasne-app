@@ -130,13 +130,19 @@ body {
     background: rgba(0, 0, 0, 0.15);
     align-items: center;
     box-sizing: border-box;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.category-filters::-webkit-scrollbar {
+    display: none;
 }
 
 .filter-pill {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
     color: rgba(255, 255, 255, 0.75);
-    padding: 3px 4px;
+    padding: 3px 6px;
     border-radius: 6px;
     font-size: 11px;
     font-weight: 500;
@@ -146,8 +152,7 @@ body {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    flex: 1;
-    min-width: 0;
+    flex: 0 0 auto;
     transition: all 0.15s ease;
     line-height: 1.2;
     box-sizing: border-box;
@@ -362,7 +367,7 @@ body {
    ========================================================================== */
 .table-header {
     display: grid;
-    grid-template-columns: 82px 1fr 76px 54px 44px;
+    grid-template-columns: 92px 1fr 70px 52px 44px;
     gap: 6px;
     padding: 6px 8px;
     align-items: center;
@@ -400,7 +405,7 @@ body {
 
 .port-item {
     display: grid;
-    grid-template-columns: 82px 1fr 76px 54px 44px;
+    grid-template-columns: 92px 1fr 70px 52px 44px;
     gap: 6px;
     align-items: center;
     height: 31px;
@@ -924,28 +929,6 @@ body {
 
 .health-dot.unknown {
     background: rgba(255, 255, 255, 0.25);
-}
-
-.action-icon-btn {
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    color: rgba(255, 255, 255, 0.7);
-    width: 22px;
-    height: 22px;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    opacity: 0.5;
-    transition: all 0.15s ease;
-}
-
-.action-icon-btn:hover {
-    background: var(--card-hover);
-    color: var(--accent-color);
-    border-color: var(--accent-color);
-    opacity: 1 !important;
 }
 
 /* ==========================================================================
@@ -1633,4 +1616,220 @@ body {
     background: rgba(234, 179, 8, 0.12);
     color: #facc15;
     border: 1px solid rgba(234, 179, 8, 0.25);
+}
+
+/* ==========================================================================
+   Onda 1 & Onda 2: Filtros de Porta, Agrupamento, Ordenação, Heatmap e Explorer
+   ========================================================================== */
+.port-state-filters {
+    display: flex;
+    gap: 4px;
+    padding: 5px 8px 4px 8px;
+    background: rgba(0, 0, 0, 0.22);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    box-sizing: border-box;
+}
+
+.port-filter-pill {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.72);
+    padding: 2px 6px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex: 1;
+    transition: all 0.14s ease;
+    line-height: 1.25;
+}
+
+.port-filter-pill:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+
+.port-filter-pill.active {
+    background: rgba(96, 205, 255, 0.16);
+    border-color: rgba(96, 205, 255, 0.65);
+    color: #fff;
+    font-weight: 600;
+}
+
+.port-filter-pill.active .pill-count {
+    opacity: 1;
+    background: var(--accent-color);
+    color: #000;
+    font-weight: 700;
+}
+
+.th-col.sortable {
+    cursor: pointer;
+    transition: color 0.12s ease;
+}
+
+.th-col.sortable:hover,
+.th-col.sortable.sorted {
+    color: var(--accent-color);
+}
+
+.sort-arrow {
+    font-size: 9px;
+    margin-left: 2px;
+    opacity: 0.85;
+}
+
+.port-item.is-pinned {
+    background: rgba(250, 204, 21, 0.045);
+    border-left: 2px solid rgba(250, 204, 21, 0.65);
+    padding-left: 6px;
+}
+
+.port-item.is-pinned:hover {
+    background: rgba(250, 204, 21, 0.085);
+}
+
+.group-chevron {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 9px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition:
+        transform 0.14s ease,
+        color 0.14s ease;
+}
+
+.group-chevron:hover {
+    color: #fff;
+}
+
+.group-chevron.expanded {
+    transform: rotate(90deg);
+    color: var(--accent-color);
+}
+
+.group-count-badge {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.08);
+    padding: 0 4px;
+    border-radius: 6px;
+    line-height: 14px;
+    flex-shrink: 0;
+}
+
+.pin-indicator {
+    color: #facc15;
+    font-size: 10px;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.no-port-badge {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.36);
+    font-style: italic;
+}
+
+.extra-ports-badge {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--accent-color);
+    background: rgba(96, 205, 255, 0.14);
+    border: 1px solid rgba(96, 205, 255, 0.25);
+    padding: 0 3px;
+    border-radius: 3px;
+    line-height: 13px;
+    flex-shrink: 0;
+}
+
+.metrics-val.heat-med {
+    color: #fbbf24;
+    font-weight: 600;
+}
+
+.metrics-val.heat-high {
+    color: #f87171;
+    font-weight: 700;
+}
+
+.group-children {
+    margin: 0 0 3px 12px;
+    padding-left: 6px;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.port-item.child-item {
+    height: 27px;
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.02);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.025);
+}
+
+.port-item.child-item:hover {
+    background: rgba(255, 255, 255, 0.055);
+}
+
+.child-pid-tag {
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.55);
+    flex-shrink: 0;
+}
+
+.unlocker-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.explorer-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px;
+    font-size: 10px;
+    font-weight: 500;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.78);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.explorer-menu-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.explorer-menu-btn.active {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: rgba(34, 197, 94, 0.4);
+    color: #4ade80;
+}
+
+.explorer-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.explorer-menu-btn.active .explorer-dot {
+    background: #22c55e;
 }
